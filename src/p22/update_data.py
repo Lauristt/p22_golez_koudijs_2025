@@ -1,4 +1,4 @@
-"""Fetch Goyal annual data and splice it onto the authors U.S. series (cleaning)."""
+"""Fetch Goyal annual data and splice it onto the authors' U.S. series (cleaning).
 
 The update extends Tables 4/5 and Figure 1 beyond the paper's 2022 sample end.
 The authors' 1871-2022 U.S. file is Goyal's annual price, d12 and e12, so new
