@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
 from .common import DATA, RAW, ROOT
@@ -14,7 +14,11 @@ def fetch():
     archive = DATA / "authors" / "mendeley_v1.zip"
     archive.parent.mkdir(parents=True, exist_ok=True)
     if not archive.exists():
-        with urlopen(manifest["download_url"], timeout=90) as response:
+        # Mendeley rejects the default "Python-urllib" agent with HTTP 403.
+        request = Request(
+            manifest["download_url"], headers={"User-Agent": "p22-replication/0.1"}
+        )
+        with urlopen(request, timeout=90) as response:
             payload = response.read()
         temporary = archive.with_suffix(".part")
         temporary.write_bytes(payload)
