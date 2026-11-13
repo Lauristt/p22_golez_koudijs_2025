@@ -80,7 +80,7 @@ Tables 3, 8 and 9 and Figure 2 are outside the assigned replication scope and ar
 
 **Table 4 smoothing:** The original MATLAB code supplies 0.21, 0.32 and 0.31 as constants and references an estimation file absent from this package. These three cells are explicitly marked as source constants, excluded from the independently recomputed count, and never presented as a successful Python re-estimation.
 
-**Coverage:** The package provides prepared aggregate series and portfolios. Raw-security construction, updates beyond 2022, and independently recovering those three smoothing estimates need additional data/code. `config/replication.json` makes existing baseline assumptions explicit; changing its endpoint does not fetch new observations. The frozen benchmarks and source constants refer to the original sample, so experimental settings need interpretation and should not be represented as an updated-paper replication.
+**Coverage:** The package provides prepared aggregate series and portfolios. Raw-security construction, updates beyond 2022, and independently recovering those three smoothing estimates need additional data/code. `config/replication.json` makes existing estimation assumptions explicit, and the sample endpoint is `END_DATE` in `src/settings.py`; changing it does not fetch new observations. The frozen benchmarks and source constants refer to the original sample, so experimental settings need interpretation and should not be represented as an updated-paper replication.
 
 ## Validation evidence
 
