@@ -15,8 +15,18 @@ CONFIG_PATH = ROOT / "config" / "replication.json"
 
 
 def settings():
-    """Load explicit baseline settings without silently changing paper samples."""
-    return json.loads(CONFIG_PATH.read_text())
+    """Load explicit estimation settings plus the committed update horizon.
+
+    ``baseline_end_year`` (config/replication.json) is the paper's own sample end
+    and never moves, so the replication stays comparable to the published tables.
+    ``update_end_year`` comes from END_DATE in src/settings.py and controls the
+    separately labelled update exhibits.
+    """
+    cfg = json.loads(CONFIG_PATH.read_text())
+    cfg["update_end_year"] = config("END_DATE").year
+    if cfg["update_end_year"] < cfg["baseline_end_year"]:
+        raise ValueError("END_DATE must not precede the paper's 2022 sample end")
+    return cfg
 
 
 def sha256(path):

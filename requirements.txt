@@ -153,6 +153,8 @@ gitdb==4.0.12
     # via gitpython
 gitpython==3.2.1
     # via cruft
+greenlet==3.5.6 ; platform_machine == 'AMD64' or platform_machine == 'WIN32' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'ppc64le' or platform_machine == 'win32' or platform_machine == 'x86_64'
+    # via sqlalchemy
 h11==0.16.0
     # via httpcore
 holidays==0.107
@@ -394,7 +396,7 @@ onnxruntime==1.31.1
     # via pymupdf
 openpyxl==3.1.5
     # via p22-golez-koudijs-2025
-packaging==26.3
+packaging==24.2
     # via
     #   ablog
     #   black
@@ -415,6 +417,7 @@ packaging==26.3
     #   setuptools-scm
     #   sphinx
     #   statsmodels
+    #   wrds
 pandas==2.2.3
     # via
     #   chartbook
@@ -427,6 +430,7 @@ pandas==2.2.3
     #   pandas-market-calendars
     #   seaborn
     #   statsmodels
+    #   wrds
 pandas-datareader==0.10.0
     # via
     #   chartbook
@@ -483,6 +487,8 @@ psutil==7.2.2
     #   ipython
     #   pymupdf
     #   xlwings
+psycopg2-binary==2.9.13
+    # via wrds
 ptyprocess==0.7.0 ; os_name != 'nt' or (sys_platform != 'emscripten' and sys_platform != 'win32')
     # via
     #   pexpect
@@ -686,8 +692,10 @@ sphinxcontrib-qthelp==2.0.0
     # via sphinx
 sphinxcontrib-serializinghtml==2.0.0
     # via sphinx
-sqlalchemy==2.1.6
-    # via jupyter-cache
+sqlalchemy==2.0.57
+    # via
+    #   jupyter-cache
+    #   wrds
 stack-data==0.6.3
     # via ipython
 statsmodels==0.14.4
@@ -781,6 +789,8 @@ wrapt==2.5.2
     # via
     #   deprecated
     #   formulaic
+wrds==3.4.0
+    # via p22-golez-koudijs-2025
 xlrd==2.0.1
     # via p22-golez-koudijs-2025
 xlwings==0.33.3

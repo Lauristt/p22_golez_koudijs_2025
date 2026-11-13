@@ -17,7 +17,8 @@ RAW = ROOT / "_data/authors/original"
 
 
 @pytest.mark.skipif(
-    not RAW.exists(), reason="Run doit fetch to enable local end-to-end source tests"
+    not RAW.exists() or not (ROOT / "_data/wrds").exists(),
+    reason="Run doit (with WRDS access) to enable local end-to-end source tests",
 )
 def test_dependency_graph_and_published_baseline(tmp_path):
     for name in ["dodo.py", "pyproject.toml", "uv.lock"]:
@@ -26,6 +27,10 @@ def test_dependency_graph_and_published_baseline(tmp_path):
     shutil.copytree(ROOT / "src/p22", tmp_path / "src/p22")
     shutil.copy2(ROOT / "src/settings.py", tmp_path / "src/settings.py")
     shutil.copytree(RAW, tmp_path / "_data/authors/original")
+    # Update inputs: pinned Goyal file and the WRDS cache (pulled once locally).
+    for cached in ["goyal", "wrds"]:
+        if (ROOT / "_data" / cached).exists():
+            shutil.copytree(ROOT / "_data" / cached, tmp_path / "_data" / cached)
     shutil.copy2(
         ROOT / "_data/authors/mendeley_v1.zip",
         tmp_path / "_data/authors/mendeley_v1.zip",
