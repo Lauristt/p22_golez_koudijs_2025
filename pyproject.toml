@@ -44,6 +44,7 @@ dependencies = [
     "chartbook>=0.4.0",
     "pymupdf>=2.1",
     "reportlab>=5.1.0",
+    "wrds>=3.4.0",
 ]
 
 [tool.pytest.ini_options]
