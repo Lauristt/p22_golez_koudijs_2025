@@ -30,21 +30,27 @@ def theme():
     )
 
 
-def save(fig, name):
+def save(fig, name, directory=None):
     """Write vector and high-resolution previews from the same figure."""
-    path = OUT / "figures"
+    path = (directory or OUT) / "figures"
     path.mkdir(parents=True, exist_ok=True)
     for ext in ["svg", "png"]:
         fig.savefig(path / f"{name}.{ext}", dpi=180)
     plt.close(fig)
 
 
-def payout():
-    """Translate Figure 1 values while correcting the MATLAB tick-year offset."""
+def payout(source="Data_US_1871_2022", end=None, directory=None, label=None):
+    """Translate Figure 1 values while correcting the MATLAB tick-year offset.
+
+    Defaults reproduce the paper; the update passes its spliced series, a later
+    end year and a separate output directory.
+    """
     theme()
     cfg = settings()
-    d = pd.read_parquet(CLEAN / "Data_US_1871_2022.parquet")
-    d = d[d.Year.between(1871, cfg["baseline_end_year"])]
+    end = end or cfg["baseline_end_year"]
+    directory = directory or OUT
+    d = pd.read_parquet(CLEAN / (source + ".parquet"))
+    d = d[d.Year.between(1871, end)]
     h = cfg["rolling_years"]
     values = pd.DataFrame(
         {
@@ -53,7 +59,7 @@ def payout():
             "dividend_price": (d.D_real / d.P_real).rolling(h).mean(),
         }
     ).iloc[h - 1 :]
-    path = OUT / "figure_data"
+    path = directory / "figure_data"
     path.mkdir(parents=True, exist_ok=True)
     values.to_csv(path / "figure_1.csv", index=False)
     fig, axes = plt.subplots(2, 1, figsize=(7.0, 6.0), sharex=True)
@@ -77,11 +83,12 @@ def payout():
     fig.text(
         0.12,
         0.035,
-        "Figure 1 • Author data; Python calculations. First complete window ends in 1880.\nPanel A uses nominal dividend/earnings sums; panel B averages annual D/P.",
+        label
+        or "Figure 1 • Author data; Python calculations. First complete window ends in 1880.\nPanel A uses nominal dividend/earnings sums; panel B averages annual D/P.",
         fontsize=8,
         color="#5E6462",
     )
-    save(fig, "figure_1")
+    save(fig, "figure_1", directory)
 
 
 def summary():

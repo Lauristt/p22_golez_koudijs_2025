@@ -42,6 +42,7 @@ and compare to
 """
 
 import sys
+import warnings
 from datetime import datetime
 from pathlib import Path
 from platform import system
@@ -148,8 +149,16 @@ else:
     defaults["STATA_EXE"] = get_stata_exe()
 
 ## Dates
-defaults["START_DATE"] = datetime.strptime("1629-01-01", "%Y-%m-%d")
-defaults["END_DATE"] = datetime.strptime("2022-12-31", "%Y-%m-%d")
+# The analysis window is part of the committed analysis, not a machine fact.
+# These values are never read from .env, environment variables or the command
+# line, so two people building the same commit get the same outputs. Change
+# them here; doit tracks this file and rebuilds every dependent exhibit.
+# The replication always uses the paper's sample (through 2022); END_DATE sets
+# how far the separately labelled update exhibits run.
+START_DATE = datetime(1629, 1, 1)
+END_DATE = datetime(2025, 12, 31)
+FIXED_SETTINGS = {"START_DATE": START_DATE, "END_DATE": END_DATE}
+defaults.update(FIXED_SETTINGS)
 
 
 ## File paths
@@ -198,7 +207,15 @@ def config(
     3. Settings.py file
     4. Defaults defined in-line in the local file
     5. Error
+
+    START_DATE and END_DATE are exceptions: they always return the committed
+    constants above, and any outside override is ignored with a warning.
     """
+
+    if var_name in FIXED_SETTINGS:
+        _warn_if_overridden(var_name)
+        value = FIXED_SETTINGS[var_name]
+        return cast(value) if cast is not None else value
 
     # 1. Command line arguments (highest priority)
     if var_name in cli_vars and cli_vars[var_name] is not None:
@@ -242,6 +259,20 @@ def config(
             f"  3. .env file: {var_name}=value\n"
             f"Original error: {e}"
         ) from e
+
+
+def _warn_if_overridden(var_name):
+    """Tell users that an old .env or CLI date setting no longer has any effect."""
+    sentinel = object()
+    outside = cli_vars.get(var_name)
+    if outside is None:
+        outside = _config(var_name, default=sentinel)
+    if outside is not sentinel and outside is not None:
+        warnings.warn(
+            f"Ignoring {var_name}={outside!r} from the command line or environment; "
+            f"edit the committed constant in src/settings.py instead.",
+            stacklevel=3,
+        )
 
 
 def create_directories():

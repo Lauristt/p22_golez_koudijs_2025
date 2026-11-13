@@ -228,9 +228,54 @@ def task_provenance():
     )
 
 
+UPDATE = OUT / "update"
+
+
+def task_update_data():
+    """Fetch the pinned Goyal file and splice it onto the authors' U.S. series."""
+    return stage(
+        "update_data",
+        [
+            "src/p22/update_data.py",
+            "config/update_sources.json",
+            CLEAN / "Data_US_1871_2022.parquet",
+        ],
+        [CLEAN / "us_updated.parquet", UPDATE / "source_checks.json"],
+        ["ingest:history"],
+    )
+
+
+def task_update():
+    """Recompute Tables 4/5 and Figure 1 through END_DATE beside the paper sample."""
+    return stage(
+        "update",
+        [
+            "src/p22/update.py",
+            "src/p22/history.py",
+            "src/p22/figures.py",
+            *NUMERIC,
+            CLEAN / "us_updated.parquet",
+            *cleaned("history"),
+            *table_targets([4, 5]),
+        ],
+        [
+            *[
+                UPDATE / f"tables/table_{n}.{e}"
+                for n in [4, 5]
+                for e in ["csv", "html", "tex"]
+            ],
+            *[UPDATE / f"figures/figure_1.{e}" for e in ["png", "svg"]],
+            UPDATE / "figure_data/figure_1.csv",
+            UPDATE / "comparison.csv",
+            UPDATE / "summary.json",
+        ],
+        ["update_data", "tables:history"],
+    )
+
+
 def task_replicate():
-    """Build all assigned exhibits, validation report and hash history."""
-    return {"actions": None, "task_dep": ["provenance"]}
+    """Build all assigned exhibits, the update, validation report and hash history."""
+    return {"actions": None, "task_dep": ["provenance", "update"]}
 
 
 def accept():

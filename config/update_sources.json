@@ -1,0 +1,11 @@
+{
+  "goyal": {
+    "description": "Goyal, Welch and Zafirov (2024) predictor data, all series up to 2025, full-sample Excel version",
+    "page": "https://sites.google.com/view/agoyal145",
+    "download_url": "https://drive.google.com/uc?export=download&id=17mw_IpaiLFDrGnrPRQ2o1ugV5nJsZuD1",
+    "file": "Data2025.xlsx",
+    "sha256": "be74347c37d387fcdeeaf1f24a1332a6382f47943dd331906a5f9de0a30fe480",
+    "sheet": "Annual",
+    "note": "The authors' U.S. 1871-2022 price, dividend and earnings columns are this source's annual price, d12 and e12. A new vintage changes the hash; review it, then update the pin."
+  }
+}

@@ -8,6 +8,9 @@ from .econometrics import acf1, olsnw, regression, shares
 from .output import SUMMARY_ROWS, predictive_rows, save_table
 
 
+US = "Data_US_1871_2022"
+
+
 def segment(name, start, end, smooth=False):
     """Create one source segment before differencing to prevent splice returns."""
     frame = pd.read_parquet(CLEAN / (name + ".parquet"))
@@ -35,15 +38,15 @@ def segment(name, start, end, smooth=False):
     return {"year": years, "ret": ret, "dg": dg, "dp": dp, "dy": d[1:] / p[:-1]}
 
 
-def segments():
+def segments(us=US, end=None):
     """Separate historical markets and the shared U.S. 1945 boundary."""
-    end = settings()["baseline_end_year"]
+    end = end or settings()["baseline_end_year"]
     return [
         segment("Data_Netherlands_UK_1602_1812", 1629, 1812, True),
         segment("Data_UK_1813_1870", 1813, 1870),
-        segment("Data_US_1871_2022", 1871, 1945),
-        segment("Data_US_1871_2022", 1945, end),
-        segment("Data_US_1871_2022", 1871, end),
+        segment(us, 1871, 1945),
+        segment(us, 1945, end),
+        segment(us, 1871, end),
     ]
 
 
@@ -52,22 +55,26 @@ def concat(items, key):
     return np.concatenate([s[key] for s in items])
 
 
-def calculate():
-    """Build historical summaries and predictive regressions from author inputs."""
+def calculate(us=US, end=None, payout=None, directory=None, smoothing=None, note=""):
+    """Build historical summaries and predictive regressions.
+
+    Defaults reproduce the paper from author inputs. The update passes its
+    spliced U.S. series, a later end year, an extended payout series and a
+    separate output directory; everything else is the same code path.
+    """
     cfg = settings()
-    early, uk, pre, post, us = segments()
+    end = end or cfg["baseline_end_year"]
+    directory = directory or OUT
+    smoothing = smoothing or cfg["table4_smoothing_source_constants"]
+    early, uk, pre, post, us = segments(us, end)
     groups = [[post], [early, uk, pre], [early, uk, us]]
-    labels = ["1945–2022", "1629–1945", "1629–2022"]
     # Labels reflect the configured endpoint rather than silently implying 2022.
-    labels = [
-        f"1945–{cfg['baseline_end_year']}",
-        "1629–1945",
-        f"1629–{cfg['baseline_end_year']}",
-    ]
-    payout = pd.read_parquet(CLEAN / "Dividends_Earnings.parquet")
+    labels = [f"1945–{end}", "1629–1945", f"1629–{end}"]
+    if payout is None:
+        payout = pd.read_parquet(CLEAN / "Dividends_Earnings.parquet")
     e = payout.loc[payout.Year.between(1660, 1812), "DE"].to_numpy()
     a = payout.loc[payout.Year.between(1880, 1944), "DE"].to_numpy()
-    b = payout.loc[payout.Year.between(1954, cfg["baseline_end_year"]), "DE"].to_numpy()
+    b = payout.loc[payout.Year.between(1954, end), "DE"].to_numpy()
     payouts = [b, np.r_[e, a], np.r_[e, a, b]]
     t4 = np.empty((10, 3))
     t5 = np.full((16, 3), np.nan)
@@ -84,7 +91,7 @@ def calculate():
             dp.mean() * 100,
             dp.std(ddof=1) * 100,
             acf1(dp),
-            cfg["table4_smoothing_source_constants"][col],
+            smoothing[col],
         ]
         predictor = np.concatenate([np.log(s["dp"][:-1]) for s in items])
         next_dp = np.concatenate([np.log(s["dp"][1:]) for s in items])
@@ -116,10 +123,10 @@ def calculate():
     ]
     for j, y in enumerate(outcomes):
         t5[4 * j + 2, 1] = olsnw(y, x, cfg["hac_annual_lags"]).tstat[3]
-    save_table(4, t4, SUMMARY_ROWS, labels)
-    save_table(5, t5, predictive_rows("difference t-stat"), labels)
+    save_table(4, t4, SUMMARY_ROWS, labels, directory, note)
+    save_table(5, t5, predictive_rows("difference t-stat"), labels, directory, note)
     write_json(
-        OUT / "diagnostics/history.json",
+        directory / "diagnostics/history.json",
         {
             "samples": diagnostics,
             "smoothing_status": "Three constants supplied in Table_4_Time_Series.m; missing upstream estimation file. Not independently reproduced.",
