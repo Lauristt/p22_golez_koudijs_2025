@@ -29,6 +29,14 @@ def main():
         from .update_data import build
 
         build()
+    elif args.stage == "wrds_pull":
+        from .pull_wrds import pull
+
+        pull()
+    elif args.stage == "update_strips":
+        from .update_data import build_strips
+
+        build_strips()
     elif args.stage == "update":
         from .update import calculate
 

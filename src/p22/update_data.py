@@ -136,3 +136,158 @@ def build():
     if updated is None:
         raise ValueError(f"Update source checks failed; see {CHECKS}")
     updated.to_parquet(UPDATED_US, index=False)
+
+
+# ---------------------------------------------------------------------------
+# Tables 1/2: dividend strips (authors 1996-2022 + OptionMetrics rebuild after)
+# ---------------------------------------------------------------------------
+
+REBUILT_STRIPS = CLEAN / "strips_rebuilt.parquet"
+UPDATED_STRIPS = CLEAN / "strips_updated.parquet"
+STRIP_CHECKS = OUT / "update" / "strip_source_checks.json"
+# Tolerances for the rebuilt-vs-authors overlap. They were chosen while comparing
+# the 1996-2022 rebuild with the authors' series (not fixed blind); they guard
+# against a broken pull or construction, not against end-of-day quote noise.
+MIN_PRICE_CORR = 0.95
+MAX_MEDIAN_PRICE_GAP = 0.05
+MAX_INDEX_GAP = 1e-4
+MAX_MEDIAN_DIVIDEND_GAP = 0.05
+
+
+def rebuild_strips():
+    """Construct monthly strip prices/returns and CRSP market series, 1996 on."""
+    from .pull_wrds import FIRST_OPTION_YEAR, index_path, option_path
+    from .strip_construction import (
+        constant_maturity,
+        strategy_returns,
+        strip_prices,
+    )
+
+    end = settings()["update_end_year"]
+    options = pd.concat(
+        [pd.read_parquet(option_path(y)) for y in range(FIRST_OPTION_YEAR, end + 1)]
+    )
+    crsp = pd.read_parquet(index_path()).rename(columns={"caldt": "crsp_date"})
+    crsp["div_m"] = crsp.spindx.shift(1) * (crsp.vwretd - crsp.vwretx)
+    crsp["ym"] = crsp.crsp_date.dt.to_period("M")
+    dates = options[["date"]].drop_duplicates()
+    dates["ym"] = dates.date.dt.to_period("M")
+    index = dates.merge(crsp, on="ym")
+    prices = strip_prices(options, index)
+    rebuilt = (
+        index.merge(
+            constant_maturity(prices, 1.5).rename(columns={"strip": "p18"}),
+            on="date",
+            how="left",
+        )
+        .merge(
+            constant_maturity(prices, 1.0).rename(columns={"strip": "p12"}),
+            on="date",
+            how="left",
+        )
+        .merge(
+            strategy_returns(prices, index[["date", "div_m"]]), on="date", how="left"
+        )
+    )
+    # Market months after the last option month still come from CRSP.
+    market = crsp[crsp.ym > rebuilt.ym.max()]
+    rebuilt = pd.concat([rebuilt, market], ignore_index=True)
+    rebuilt["ym"] = rebuilt.ym.astype(str)
+    return rebuilt.drop(columns=["held_exdate"]).sort_values("ym")
+
+
+def splice_strips(authors, rebuilt, goyal_monthly):
+    """Append rebuilt months after 2022 to the authors' file and check the overlap."""
+    checks = []
+
+    def add(name, passed, detail):
+        checks.append({"check": name, "passed": bool(passed), "detail": detail})
+
+    a = authors.assign(ym=authors.Date.dt.to_period("M").astype(str))
+    m = a.merge(rebuilt, on="ym", how="left")
+    both = m[["Div_strip_18m", "p18"]].dropna()
+    corr = float(np.corrcoef(both.Div_strip_18m, both.p18)[0, 1])
+    gap = float((both.p18 / both.Div_strip_18m - 1).abs().median())
+    add(
+        "Rebuilt 18-month strip price tracks the authors' series, 1996-2022",
+        corr >= MIN_PRICE_CORR and gap <= MAX_MEDIAN_PRICE_GAP,
+        f"{len(both)} months; correlation {corr:.3f} (min {MIN_PRICE_CORR}); "
+        f"median relative gap {gap:.3f} (max {MAX_MEDIAN_PRICE_GAP})",
+    )
+    both = m[["Div_strip_ret", "strip_ret"]].dropna().iloc[1:]
+    add(
+        "Rebuilt strip return correlation with the authors' (reported only)",
+        True,
+        f"{len(both)} months; correlation "
+        f"{np.corrcoef(both.Div_strip_ret, both.strip_ret)[0, 1]:.3f}",
+    )
+    idx = float((m.spindx / m.SP_500 - 1).abs().max())
+    add(
+        "CRSP S&P 500 level equals the authors' index",
+        idx <= MAX_INDEX_GAP,
+        f"max relative gap {idx:.2e} (max {MAX_INDEX_GAP:g})",
+    )
+    dgap = float((m.div_m / m.Div_m - 1).abs().iloc[1:].median())
+    add(
+        "CRSP-implied monthly dividends match the authors'",
+        dgap <= MAX_MEDIAN_DIVIDEND_GAP,
+        f"median relative gap {dgap:.3f} (max {MAX_MEDIAN_DIVIDEND_GAP})",
+    )
+    g = goyal_monthly.assign(ym=goyal_monthly.ym.astype(str))
+    infl = a.merge(g, on="ym")
+    igap = float((infl.Inflation - infl.infl).abs().median())
+    add(
+        "Authors' monthly inflation equals Goyal infl (median)",
+        igap <= EXACT,
+        f"median absolute gap {igap:.1e}; "
+        f"max {float((infl.Inflation - infl.infl).abs().max()):.1e}",
+    )
+
+    new = rebuilt[rebuilt.ym > a.ym.max()].merge(g, on="ym", how="left")
+    new = new[new.p18.notna() & new.strip_ret.notna()]
+    add(
+        "Rebuilt months after 2022 have prices, returns and inflation",
+        len(new) > 0 and new[["p12", "p18", "infl", "div_m"]].notna().all().all(),
+        f"{len(new)} months, {new.ym.min()} to {new.ym.max()}",
+    )
+    if not all(c["passed"] for c in checks):
+        return None, checks
+
+    cpi = a.CPI.iloc[-1] * np.cumprod(1 + new.infl.to_numpy())
+    appended = pd.DataFrame(
+        {
+            "Date": new.date.fillna(new.crsp_date).to_numpy(),
+            "SP_500": new.spindx.to_numpy(),
+            "Div_strip_12m": new.p12.to_numpy(),
+            "Div_strip_18m": new.p18.to_numpy(),
+            "Div_m": new.div_m.to_numpy(),
+            "SP_ret": new.vwretd.to_numpy(),
+            "Div_strip_ret": new.strip_ret.to_numpy(),
+            "CPI": cpi,
+            "Inflation": new.infl.to_numpy(),
+        }
+    )
+    out = pd.concat([authors, appended], ignore_index=True)
+    # Trailing 12-month dividends continue from the authors' monthly dividends.
+    out["Div_a"] = out.Div_a.where(
+        out.index < len(authors), out.Div_m.rolling(12).sum()
+    )
+    out["Source"] = ["Authors"] * len(authors) + ["OptionMetrics/CRSP"] * len(appended)
+    return out[[*authors.columns, "Source"]], checks
+
+
+def build_strips():
+    """Pull (if needed), rebuild and splice the monthly strip file."""
+    from .pull_wrds import pull
+
+    pull()
+    rebuilt = rebuild_strips()
+    rebuilt.to_parquet(REBUILT_STRIPS, index=False)
+    goyal = pd.read_excel(RAW_GOYAL, sheet_name="Monthly")[["yyyymm", "infl"]]
+    goyal["ym"] = pd.PeriodIndex(goyal.yyyymm.astype(str), freq="M")
+    authors = pd.read_parquet(CLEAN / "strips.parquet")
+    updated, checks = splice_strips(authors, rebuilt, goyal[["ym", "infl"]])
+    write_json(STRIP_CHECKS, checks)
+    if updated is None:
+        raise ValueError(f"Strip update checks failed; see {STRIP_CHECKS}")
+    updated.to_parquet(UPDATED_STRIPS, index=False)

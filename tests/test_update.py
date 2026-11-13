@@ -87,3 +87,62 @@ def test_missing_end_year_coverage_stops_the_update():
     updated, checks = splice(base, goyal(base, extra=1), end_year=1925)
     assert updated is None
     assert not next(c for c in checks if "covers END_DATE" in c["check"])["passed"]
+
+
+def strip_inputs(months=30, new=6, noise=0.0):
+    """Authors-style monthly strips plus a rebuilt series covering later months."""
+    from p22.update_data import splice_strips  # noqa: F401  (import check)
+
+    rng = np.random.default_rng(0)
+    dates = pd.date_range("2020-01-31", periods=months + new, freq="ME")
+    level = 80 + 10 * np.sin(np.arange(months + new) / 4)
+    div_m = 1.0 + 0.01 * np.arange(months + new)
+    authors = pd.DataFrame(
+        {
+            "Date": dates[:months],
+            "SP_500": 4000.0,
+            "Div_strip_12m": level[:months] * 0.7,
+            "Div_strip_18m": level[:months],
+            "Div_m": div_m[:months],
+            "Div_a": pd.Series(div_m).rolling(12, min_periods=1).sum()[:months],
+            "SP_ret": 0.01,
+            "Div_strip_ret": 0.005,
+            "CPI": 100.0,
+            "Inflation": 0.002,
+        }
+    )
+    rebuilt = pd.DataFrame(
+        {
+            "ym": dates.to_period("M").astype(str),
+            "date": dates,
+            "crsp_date": dates,
+            "spindx": 4000.0,
+            "div_m": div_m,
+            "vwretd": 0.01,
+            "p12": level * 0.7,
+            "p18": level * (1 + noise * rng.standard_normal(len(level))),
+            "strip_ret": 0.005,
+        }
+    )
+    goyal = pd.DataFrame({"ym": dates.to_period("M"), "infl": 0.002})
+    return authors, rebuilt, goyal
+
+
+def test_strip_splice_appends_rebuilt_months_after_authors():
+    from p22.update_data import splice_strips
+
+    authors, rebuilt, goyal = strip_inputs()
+    out, checks = splice_strips(authors, rebuilt, goyal)
+    assert all(c["passed"] for c in checks)
+    assert len(out) == 36 and (out.Source == "OptionMetrics/CRSP").sum() == 6
+    # Trailing dividends continue across the splice.
+    assert out.Div_a.iloc[-1] == pytest.approx(out.Div_m.iloc[-12:].sum())
+
+
+def test_strip_splice_stops_when_rebuild_does_not_track_authors():
+    from p22.update_data import splice_strips
+
+    authors, rebuilt, goyal = strip_inputs(noise=0.5)
+    out, checks = splice_strips(authors, rebuilt, goyal)
+    assert out is None
+    assert not checks[0]["passed"]
