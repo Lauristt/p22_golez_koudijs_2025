@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 from p22.common import CLEAN, OUT, RAW
 from p22.ingest import GROUP_FILES
+from p22.pull_wrds import targets as wrds_targets
 
 DOIT_CONFIG = {
     "backend": "sqlite3",
@@ -228,9 +229,89 @@ def task_provenance():
     )
 
 
+UPDATE = OUT / "update"
+
+
+def task_update_data():
+    """Fetch the pinned Goyal file and splice it onto the authors' U.S. series."""
+    return stage(
+        "update_data",
+        [
+            "src/p22/update_data.py",
+            "config/update_sources.json",
+            CLEAN / "Data_US_1871_2022.parquet",
+        ],
+        [CLEAN / "us_updated.parquet", UPDATE / "source_checks.json"],
+        ["ingest:history"],
+    )
+
+
+def task_wrds_pull():
+    """Cache CRSP S&P 500 and month-end SPX options from WRDS (needs an account)."""
+    return stage("wrds_pull", ["src/p22/pull_wrds.py"], wrds_targets())
+
+
+def task_update_strips():
+    """Rebuild strips from options, check them against the authors, splice."""
+    return stage(
+        "update_strips",
+        [
+            "src/p22/update_data.py",
+            "src/p22/strip_construction.py",
+            "src/p22/pull_wrds.py",
+            "config/update_sources.json",
+            CLEAN / "strips.parquet",
+            *wrds_targets(),
+        ],
+        [
+            CLEAN / "strips_rebuilt.parquet",
+            CLEAN / "strips_updated.parquet",
+            UPDATE / "strip_source_checks.json",
+        ],
+        ["wrds_pull", "ingest:strips", "update_data"],
+    )
+
+
+def task_update():
+    """Recompute Tables 4/5 and Figure 1 through END_DATE beside the paper sample."""
+    return stage(
+        "update",
+        [
+            "src/p22/update.py",
+            "src/p22/history.py",
+            "src/p22/strips.py",
+            "src/p22/figures.py",
+            *NUMERIC,
+            CLEAN / "us_updated.parquet",
+            CLEAN / "strips_updated.parquet",
+            CLEAN / "strips_rebuilt.parquet",
+            *cleaned("history"),
+            *cleaned("strips"),
+            *table_targets([1, 2, 4, 5]),
+        ],
+        [
+            *[
+                UPDATE / f"tables/table_{n}.{e}"
+                for n in [1, 2, 4, 5]
+                for e in ["csv", "html", "tex"]
+            ],
+            *[
+                UPDATE / f"strip_rebuild_1996_2022/tables/table_{n}.{e}"
+                for n in [1, 2]
+                for e in ["csv", "html", "tex"]
+            ],
+            *[UPDATE / f"figures/figure_1.{e}" for e in ["png", "svg"]],
+            UPDATE / "figure_data/figure_1.csv",
+            UPDATE / "comparison.csv",
+            UPDATE / "summary.json",
+        ],
+        ["update_data", "update_strips", "tables:history", "tables:strips"],
+    )
+
+
 def task_replicate():
-    """Build all assigned exhibits, validation report and hash history."""
-    return {"actions": None, "task_dep": ["provenance"]}
+    """Build all assigned exhibits, the update, validation report and hash history."""
+    return {"actions": None, "task_dep": ["provenance", "update"]}
 
 
 def accept():

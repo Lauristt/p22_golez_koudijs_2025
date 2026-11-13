@@ -25,6 +25,22 @@ def main():
         from . import figures
 
         getattr(figures, args.stage)()
+    elif args.stage == "update_data":
+        from .update_data import build
+
+        build()
+    elif args.stage == "wrds_pull":
+        from .pull_wrds import pull
+
+        pull()
+    elif args.stage == "update_strips":
+        from .update_data import build_strips
+
+        build_strips()
+    elif args.stage == "update":
+        from .update import calculate
+
+        calculate()
     elif args.stage in ["validate", "report", "provenance"]:
         from . import validation
 

@@ -35,14 +35,19 @@ TABLE_INFO = {
 STYLE = """body{font:16px/1.5 Arial,sans-serif;color:#171717;max-width:1100px;margin:40px auto;padding:0 24px;background:white}h1{font-size:28px;font-weight:600}h2{font-size:21px;margin-top:42px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px;border-top:1px solid #333;border-bottom:1px solid #333}th,td{padding:7px 10px;text-align:right;border:0}thead th{border-bottom:1px solid #999}th:first-child{text-align:left}tbody tr:nth-child(4n+1){border-top:1px solid #e4e7e5}p.note{font-size:13px;color:#53605b}img{max-width:100%;height:auto}a{color:#1f6f5f}.scroll{overflow:auto}"""
 
 
-def save_table(number, values, rows, columns):
-    """Save numbers unrounded; formatting never feeds back into calculations."""
-    target = OUT / "tables"
+def save_table(number, values, rows, columns, directory=None, extra_note=""):
+    """Save numbers unrounded; formatting never feeds back into calculations.
+
+    ``directory`` redirects a separately labelled run (the update) away from the
+    replication tables; ``extra_note`` is appended to the standard caption.
+    """
+    target = (directory or OUT) / "tables"
     target.mkdir(parents=True, exist_ok=True)
     frame = pd.DataFrame(values, index=rows, columns=columns)
     frame.index.name = "Statistic"
     frame.to_csv(target / f"table_{number}.csv", float_format="%.15g")
     title, note = TABLE_INFO[number]
+    note = f"{note} {extra_note}".strip()
     html = frame.to_html(float_format=lambda x: f"{x:,.2f}", na_rep="—", border=0)
     (target / f"table_{number}.html").write_text(
         f'<!doctype html><html><head><meta charset="utf-8"><title>Table {number}</title><style>{STYLE}</style></head><body><h1>Table {number}. {escape(title)}</h1><div class="scroll">{html}</div><p class="note">{escape(note)}</p><p class="note">Source: Golez and Koudijs (2025), Mendeley v1; Python translation by Lauris Li.</p></body></html>'

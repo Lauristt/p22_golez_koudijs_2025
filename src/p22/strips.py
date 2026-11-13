@@ -8,13 +8,18 @@ from .econometrics import regression, shares
 from .output import predictive_rows, save_table
 
 
-def calculate():
-    """Build Tables 1 and 2 from the cleaned monthly source."""
+def calculate(data=None, directory=None, note=""):
+    """Build Tables 1 and 2 from the cleaned monthly source.
+
+    Defaults reproduce the paper from the authors' file. The update passes its own
+    monthly frame (same columns) and a separate output directory.
+    """
     cfg = settings()
-    data = pd.read_parquet(CLEAN / "strips.parquet")
-    data = data[data.Date.dt.year <= cfg["baseline_end_year"]].iloc[
-        : cfg["baseline_strip_months"]
-    ]
+    if data is None:
+        data = pd.read_parquet(CLEAN / "strips.parquet")
+        data = data[data.Date.dt.year <= cfg["baseline_end_year"]].iloc[
+            : cfg["baseline_strip_months"]
+        ]
     if len(data) < 25:
         raise ValueError("At least 25 months required for overlapping regressions")
     inf = np.log1p(data["Inflation"].to_numpy()[1:])
@@ -52,6 +57,8 @@ def calculate():
             "Dividend-price SD (%)",
         ],
         ["Market", "Dividend strips"],
+        directory,
+        note,
     )
     table2 = np.full((16, 2), np.nan)
     n = len(annual[0])
@@ -77,9 +84,11 @@ def calculate():
         table2,
         predictive_rows("t-stat (non-overlap)"),
         ["Market", "Dividend strips"],
+        directory,
+        note,
     )
     write_json(
-        OUT / "diagnostics/strips.json",
+        (directory or OUT) / "diagnostics/strips.json",
         {
             "monthly_levels": len(data),
             "overlapping_12_month_outcomes": n,
