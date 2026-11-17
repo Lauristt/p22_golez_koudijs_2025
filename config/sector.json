@@ -1,0 +1,19 @@
+{
+  "first_stock_year": 1960,
+  "first_accounting_year": 1950,
+  "retrieval_cutoff": "2026-11-17",
+  "stock_end_month": "2026-09",
+  "annual_end_year": 2025,
+  "accounting_lag_months": 6,
+  "payout_window_years": 10,
+  "minimum_firms_per_side": 5,
+  "rolling_windows": [20, 30, 40],
+  "minimum_regression_pairs": 20,
+  "bootstrap_draws": 500,
+  "bootstrap_block_years": 5,
+  "bootstrap_seed": 2026,
+  "denominator_warning": 0.05,
+  "minimum_market_cap_coverage": 0.95,
+  "industry_taxonomy": "French 12 SIC industries",
+  "distribution_measure": "CIZ effective month-end distributions, not literal cash dividends"
+}

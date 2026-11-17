@@ -1,0 +1,223 @@
+"""Read-only WRDS extraction with explicit dates, annual caches and source hashes."""
+
+import io
+import json
+import os
+import re
+from contextlib import closing
+from pathlib import Path
+from urllib.request import Request, urlopen
+from zipfile import ZipFile
+
+import pandas as pd
+import psycopg2
+
+from ..common import DATA, OUT, ROOT, sha256, write_json
+
+CONFIG = ROOT / "config/sector.json"
+CACHE = DATA / "sector"
+RESULTS = OUT.parent / "sector"
+
+
+def config():
+    return json.loads(CONFIG.read_text())
+
+
+def connection():
+    """Use libpq's password file, never copy or print the password."""
+    from settings import config as setting
+
+    user = os.environ.get("PGUSER") or setting("WRDS_USERNAME", default="", cast=str)
+    host = os.environ.get("PGHOST", "wrds-pgdata.wharton.upenn.edu")
+    port = os.environ.get("PGPORT", "9737")
+    database = os.environ.get("PGDATABASE", "wrds")
+    if not user:
+        password_file = Path(os.environ.get("PGPASSFILE", Path.home() / ".pgpass"))
+        if password_file.exists():
+            for line in password_file.read_text().splitlines():
+                if line.startswith("#"):
+                    continue
+                parts = re.split(r"(?<!\\):", line)
+                if (
+                    len(parts) == 5
+                    and parts[0] in (host, "*")
+                    and parts[1] in (port, "*")
+                    and parts[2] in (database, "*")
+                ):
+                    user = parts[3]
+                    break
+    if not user:
+        raise RuntimeError(
+            "Set WRDS_USERNAME and configure your WRDS password file; no credentials are committed."
+        )
+    db = psycopg2.connect(
+        host=host,
+        port=port,
+        dbname=database,
+        user=user,
+        connect_timeout=20,
+        sslmode="require",
+        options="-c default_transaction_read_only=on -c statement_timeout=180000",
+    )
+    db.autocommit = True
+    return db
+
+
+def sql(db, query, params=None):
+    with db.cursor() as cursor:
+        cursor.execute(query, params)
+        return pd.DataFrame(
+            cursor.fetchall(), columns=[c.name for c in cursor.description]
+        )
+
+
+def read_cache(path, db, query, params=None):
+    if not path.exists():
+        frame = sql(db, query, params)
+        # Convert decimal fields to numeric without changing identifiers.
+        for col in frame.columns:
+            if frame[col].dtype == object and frame[col].notna().any():
+                from decimal import Decimal
+
+                if isinstance(frame.loc[frame[col].notna(), col].iloc[0], Decimal):
+                    frame[col] = pd.to_numeric(frame[col])
+        temporary = path.with_suffix(".part.parquet")
+        frame.to_parquet(temporary, index=False)
+        temporary.replace(path)
+        print(f"Cached {path.name}: {len(frame):,} rows", flush=True)
+    return path
+
+
+def cache_dir():
+    # A new reviewed cutoff creates a new vintage rather than silently mixing sources.
+    return CACHE / config()["retrieval_cutoff"]
+
+
+def targets():
+    cfg = config()
+    base = cache_dir()
+    years = range(cfg["first_stock_year"], int(cfg["stock_end_month"][:4]) + 1)
+    return [
+        *[base / f"stocks_{y}.parquet" for y in years],
+        *[base / f"cash_{y}.parquet" for y in years],
+        base / "accounting.parquet",
+        base / "links.parquet",
+        base / "industry.txt",
+        base / "cpi.csv",
+        base / "sources.json",
+    ]
+
+
+def fetch():
+    cfg = config()
+    base = cache_dir()
+    base.mkdir(parents=True, exist_ok=True)
+    end = pd.Period(cfg["stock_end_month"], freq="M").end_time.date()
+    if end > pd.Timestamp(cfg["retrieval_cutoff"]).date():
+        raise ValueError("Stock endpoint is after retrieval cutoff")
+    request_keys = [
+        "first_stock_year",
+        "first_accounting_year",
+        "stock_end_month",
+        "retrieval_cutoff",
+    ]
+    request = {key: cfg[key] for key in request_keys}
+    request_path = base / "request.json"
+    if request_path.exists() and json.loads(request_path.read_text()) != request:
+        raise ValueError(
+            "Extraction settings changed within a cache vintage. Choose a new retrieval_cutoff or archive that cache before rebuilding."
+        )
+    if not request_path.exists() and (base / "sources.json").exists():
+        previous = json.loads((base / "sources.json").read_text())["config"]
+        if any(previous[key] != cfg[key] for key in request_keys):
+            raise ValueError(
+                "Existing source snapshot uses different extraction settings"
+            )
+    write_json(request_path, request)
+    missing = [p for p in targets() if not p.exists()]
+    if not missing:
+        return
+    with closing(connection()) as db:
+        coverage = sql(
+            db,
+            "select min(mthcaldt) as first_date,max(mthcaldt) as last_date from crspm.msf_v2",
+        )
+        if pd.Timestamp(coverage.last_date.iloc[0]).date() < end:
+            raise ValueError("Requested monthly endpoint is unavailable on WRDS")
+        for year in range(cfg["first_stock_year"], end.year + 1):
+            stop = min(pd.Timestamp(f"{year}-12-31").date(), end)
+            read_cache(
+                base / f"stocks_{year}.parquet",
+                db,
+                """
+                select permno,permco,mthcaldt,mthprcdt,mthret,mthretx,mthprc,
+                       mthprevcap,mthcap,mthprevprc,shrout,siccd,mthdelflg,
+                       securitytype,securitysubtype,sharetype,usincflg,issuertype,primaryexch
+                from crspm.msf_v2 where mthcaldt between %s and %s
+                and securitytype='EQTY' and securitysubtype='COM'
+                and sharetype='NS' and usincflg='Y' and issuertype in ('ACOR','CORP')
+                and primaryexch in ('N','A','Q') order by permno,mthcaldt
+                """,
+                (f"{year}-01-01", stop),
+            )
+            read_cache(
+                base / f"cash_{year}.parquet",
+                db,
+                """
+                select permno,disexdt,disordinaryflg,distype,dispaymenttype,
+                       disdivamt,disfacpr,disfacshr from crspm.stkdistributions
+                where disexdt between %s and %s order by permno,disexdt
+                """,
+                (f"{year}-01-01", stop),
+            )
+        read_cache(
+            base / "accounting.parquet",
+            db,
+            """
+            select gvkey,datadate,fyear,curcd,ni,dvc,dvt,sich,pdate,fdate
+            from comp.funda where indfmt='INDL' and datafmt='STD' and popsrc='D'
+            and consol='C' and curcd='USD' and datadate between %s and %s
+            order by gvkey,datadate
+            """,
+            (f"{cfg['first_accounting_year']}-01-01", cfg["retrieval_cutoff"]),
+        )
+        read_cache(
+            base / "links.parquet",
+            db,
+            """
+            select gvkey,lpermno,lpermco,linkdt,linkenddt,linktype,linkprim
+            from crsp.ccmxpf_linktable where linktype in ('LC','LU') and linkprim in ('P','C')
+            """,
+        )
+    mapping_url = (
+        "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Siccodes12.zip"
+    )
+    if not (base / "industry.txt").exists():
+        with urlopen(
+            Request(mapping_url, headers={"User-Agent": "p22-research/0.1"}), timeout=60
+        ) as response:
+            with ZipFile(io.BytesIO(response.read())) as archive:
+                (base / "industry.txt").write_bytes(archive.read(archive.namelist()[0]))
+    cpi_url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCSL"
+    if not (base / "cpi.csv").exists():
+        with urlopen(cpi_url, timeout=60) as response:
+            (base / "cpi.csv").write_bytes(response.read())
+    write_json(
+        base / "sources.json",
+        {
+            "config": cfg,
+            "crsp_live_coverage": coverage.astype(str).to_dict("records"),
+            "mapping_url": mapping_url,
+            "cpi_url": cpi_url,
+            "hashes": {
+                p.name: sha256(p)
+                for p in targets()
+                if p.exists() and p.name != "sources.json"
+            },
+            "note": "Current revised WRDS snapshot; retrieval_cutoff is not a historical-vintage guarantee. Refresh by changing the reviewed cutoff.",
+        },
+    )
+
+
+if __name__ == "__main__":
+    fetch()

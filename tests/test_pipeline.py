@@ -17,8 +17,8 @@ RAW = ROOT / "_data/authors/original"
 
 
 @pytest.mark.skipif(
-    not RAW.exists() or not (ROOT / "_data/wrds").exists(),
-    reason="Run doit (with WRDS access) to enable local end-to-end source tests",
+    not RAW.exists(),
+    reason="Run doit to enable local end-to-end source tests",
 )
 def test_dependency_graph_and_published_baseline(tmp_path):
     for name in ["dodo.py", "pyproject.toml", "uv.lock"]:
@@ -116,4 +116,27 @@ def test_dependency_graph_and_published_baseline(tmp_path):
     (out / "tables/table_1.html").unlink()
     assert ".  tables:strips" in build()
     assert (out / "tables/table_1.html").exists()
+    assert not any(line.startswith(".  ") for line in build().splitlines())
+
+    # A changed cleaned earnings observation must rebuild extension forecasts.
+    us = tmp_path / "_data/clean/Data_US_1871_2022.parquet"
+    source = pd.read_parquet(us)
+    source.loc[source.Year == 1975, "E_nom_WG"] *= 1.1
+    source.to_parquet(us, index=False)
+    ledger = out / "extension/forecasts.csv"
+    before = ledger.read_bytes()
+    changed = build()
+    assert ".  extension" in changed
+    assert ledger.read_bytes() != before
+    # A genuine estimator change must invalidate the forecast artifacts too.
+    module = tmp_path / "src/p22/extension.py"
+    module.write_text(
+        module.read_text().replace(
+            "prediction = float((design(test, centers, columns) @ beta)[0])",
+            "prediction = float((design(test, centers, columns) @ beta)[0]) + 0.001",
+        )
+    )
+    before = ledger.read_bytes()
+    assert ".  extension" in build()
+    assert ledger.read_bytes() != before
     assert not any(line.startswith(".  ") for line in build().splitlines())

@@ -25,6 +25,10 @@ def main():
         from . import figures
 
         getattr(figures, args.stage)()
+    elif args.stage == "extension":
+        from .extension import build
+
+        build()
     elif args.stage == "update_data":
         from .update_data import build
 
