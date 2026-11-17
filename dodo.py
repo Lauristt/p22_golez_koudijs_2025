@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from p22.common import CLEAN, OUT, RAW
 from p22.ingest import GROUP_FILES
 from p22.pull_wrds import targets as wrds_targets
+from p22.extension import ARTIFACTS, DIRECTORY
 
 DOIT_CONFIG = {
     "backend": "sqlite3",
@@ -216,6 +217,7 @@ def task_provenance():
         [
             *sorted((ROOT / "src/p22").glob("*.py")),
             *sorted((ROOT / "config").glob("*.json")),
+            *[DIRECTORY / name for name in ARTIFACTS],
             *[RAW / n for n in files],
             OUT / "index.html",
             *VALIDATION,
@@ -225,7 +227,7 @@ def task_provenance():
             ),
         ],
         [OUT / "provenance/latest.json", OUT / "provenance/build_history.jsonl"],
-        ["report"],
+        ["report", "extension"],
     )
 
 
@@ -309,9 +311,25 @@ def task_update():
     )
 
 
+def task_extension():
+    """Build the agreed public-data annual forecasting audit."""
+    return stage(
+        "extension",
+        [
+            "src/p22/extension.py",
+            "src/p22/extension_inputs.py",
+            "src/p22/extension_report.py",
+            "config/extension.json",
+            CLEAN / "Data_US_1871_2022.parquet",
+        ],
+        [DIRECTORY / name for name in ARTIFACTS],
+        ["ingest:history"],
+    )
+
+
 def task_replicate():
-    """Build all assigned exhibits, the update, validation report and hash history."""
-    return {"actions": None, "task_dep": ["provenance", "update"]}
+    """Build the public baseline and extension; run update separately for WRDS."""
+    return {"actions": None, "task_dep": ["provenance", "extension"]}
 
 
 def accept():
@@ -343,6 +361,9 @@ def build_site():
     )
     env = dict(os.environ, LC_ALL="C", LANG="C", LC_CTYPE="C")
     subprocess.run([str(executable), "docs", "build", "-f"], env=env, check=True)
+    from p22.review_site import build
+
+    build()
 
 
 def task_site():
@@ -353,7 +374,154 @@ def task_site():
             "dodo.py",
             "README.md",
             "chartbook.toml",
+            "src/p22/review_site.py",
+            "src/p22/extension_report.py",
+            OUT / "index.html",
+            OUT / "provenance/latest.json",
+            *[DIRECTORY / name for name in ARTIFACTS],
+            *table_targets(TABLES),
+            *VALIDATION,
+            *figure_targets(
+                ["figure_1", "figure_3", "figure_3_author_summary", "validation"]
+            ),
             *map(str, Path("docs_src/site").rglob("*.md")),
         ],
-        "targets": ["docs/index.html"],
+        "targets": [
+            "docs/index.html",
+            "docs/review/index.html",
+            "docs/review/replication/index.html",
+            "docs/review/replication/provenance/latest.json",
+            "docs/review/replication/provenance/build_history.jsonl",
+            *[f"docs/review/replication/{p.relative_to(OUT)}" for p in VALIDATION],
+            *[
+                f"docs/review/replication/figure_data/{name}.csv"
+                for name in ["figure_1", "figure_3", "figure_3_author_summary"]
+            ],
+            *[f"docs/review/replication/extension/{name}" for name in ARTIFACTS],
+            *[
+                f"docs/review/replication/tables/table_{n}.{ext}"
+                for n in TABLES
+                for ext in ["csv", "html", "tex"]
+            ],
+            *[
+                f"docs/review/replication/figures/{name}.{ext}"
+                for name in [
+                    "figure_1",
+                    "figure_3",
+                    "figure_3_author_summary",
+                    "validation",
+                ]
+                for ext in ["png", "svg"]
+            ],
+        ],
+        "task_dep": ["replicate"],
     }
+
+
+# Optional licensed-data research; never part of the public/default pipeline.
+def task_sector_fetch():
+    from p22.sector.data import fetch, targets
+
+    return {
+        "actions": [fetch],
+        "file_dep": [
+            "src/settings.py",
+            "src/p22/sector/data.py",
+            "src/p22/common.py",
+            "dodo.py",
+            "src/p22/sector/data.py",
+            "config/sector.json",
+            "src/settings.py",
+        ],
+        "targets": list(map(str, targets())),
+        "verbosity": 2,
+    }
+
+
+def task_sector_construct():
+    from p22.sector.construct import build
+    from p22.sector.data import RESULTS, targets
+
+    return {
+        "actions": [build],
+        "file_dep": [
+            "src/settings.py",
+            "src/p22/sector/data.py",
+            "src/p22/common.py",
+            "dodo.py",
+        ]
+        + list(map(str, targets()))
+        + ["src/p22/sector/construct.py", "config/sector.json"],
+        "targets": [
+            str(RESULTS / n)
+            for n in [
+                "monthly.parquet",
+                "annual.csv",
+                "construction.json",
+                "cash_diagnostics.csv",
+            ]
+        ],
+        "task_dep": ["sector_fetch"],
+        "verbosity": 2,
+    }
+
+
+def task_sector_estimate():
+    from p22.sector.estimate import build
+    from p22.sector.data import RESULTS
+
+    return {
+        "actions": [build],
+        "file_dep": [
+            "src/settings.py",
+            "src/p22/sector/data.py",
+            "src/p22/common.py",
+            "dodo.py",
+            str(RESULTS / "annual.csv"),
+            "src/p22/sector/estimate.py",
+            "config/sector.json",
+        ],
+        "targets": [str(RESULTS / n) for n in ["estimates.csv", "comparison.csv"]],
+        "task_dep": ["sector_construct"],
+        "verbosity": 2,
+    }
+
+
+def task_sector():
+    from p22.sector.report import build
+    from p22.sector.data import RESULTS, cache_dir
+
+    return {
+        "actions": [build],
+        "file_dep": [
+            "src/settings.py",
+            "src/p22/sector/data.py",
+            "src/p22/common.py",
+            "dodo.py",
+        ]
+        + [
+            str(RESULTS / n)
+            for n in [
+                "annual.csv",
+                "estimates.csv",
+                "comparison.csv",
+                "construction.json",
+                "cash_diagnostics.csv",
+            ]
+        ]
+        + [
+            str(cache_dir() / "sources.json"),
+            "src/p22/sector/report.py",
+            "src/p22/extension_report.py",
+            "config/sector.json",
+        ],
+        "targets": [str(RESULTS / "index.html"), str(RESULTS / "sources.json")],
+        "task_dep": ["sector_estimate"],
+    }
+
+
+def task_sector_site():
+    from p22.sector.report import site
+
+    # Always recopy after ChartBook's clean rebuild. Never scheduled in CI/Pages.
+    return {"actions": [site], "task_dep": ["site", "sector"], "uptodate": [False]}

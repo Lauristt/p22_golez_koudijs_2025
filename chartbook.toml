@@ -1,6 +1,6 @@
 [project]
 name = "P22: Equity Duration and Predictability"
-description = "Python replication of assigned baseline exhibits from Golez and Koudijs (2025); updates and extension pending."
+description = "Python replication of assigned baseline exhibits from Golez and Koudijs (2025); with an expanding-window PayoutForecast audit."
 maintainer = "Lauris Li"
 contributors = ["Lauris Li", "Yiyao Wang", "Gary Miao", "Luke Zhu"]
 repo_url = "https://github.com/Lauristt/p22_golez_koudijs_2025"

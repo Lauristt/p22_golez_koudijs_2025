@@ -53,12 +53,14 @@ def validate():
                         "tolerance": tolerance,
                         "within_tolerance": passed,
                         "independent": not constant,
-                        "status": "source constant, not recomputed"
-                        if constant
-                        else (
-                            "not applicable"
-                            if both_nan
-                            else ("within rounding" if passed else "difference")
+                        "status": (
+                            "source constant, not recomputed"
+                            if constant
+                            else (
+                                "not applicable"
+                                if both_nan
+                                else ("within rounding" if passed else "difference")
+                            )
                         ),
                     }
                 )
@@ -218,7 +220,11 @@ def provenance():
     """Record file hashes for each completed build without modifying upstream sources."""
     expected = json.loads((ROOT / "config/authors_package.json").read_text())["files"]
     inputs = {
-        str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p): sha256(p)
+        (
+            str(p.relative_to(ROOT))
+            if p.is_relative_to(ROOT)
+            else "authors/original/" + p.name
+        ): sha256(p)
         for p in sorted(RAW.iterdir())
         if p.is_file()
     }
