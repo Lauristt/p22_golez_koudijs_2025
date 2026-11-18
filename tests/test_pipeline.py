@@ -71,9 +71,9 @@ def test_dependency_graph_and_published_baseline(tmp_path):
     out = tmp_path / "_output/replication"
     assert ".  tables:history" in build("accept")
     baseline = pd.read_csv(out / "validation/summary.csv")
-    assert baseline.recomputed_cells.sum() == 263
+    assert baseline.recomputed_cells.sum() == 264
     assert baseline.differences.sum() == 0
-    assert baseline.source_constants.sum() == 3
+    assert baseline.source_constants.sum() == 2
     assert not any(line.startswith(".  ") for line in build().splitlines())
     # A meaningful Excel source value changes only its dependent figure, not tables.
     workbook = tmp_path / "_data/authors/original/Data_Summary.xlsx"

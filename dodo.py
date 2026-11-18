@@ -27,7 +27,12 @@ COMMON = [
     "uv.lock",
     "dodo.py",
 ]
-NUMERIC = ["src/p22/econometrics.py", "src/p22/output.py", str(RAW / "olsnw.m")]
+NUMERIC = [
+    "src/p22/econometrics.py",
+    "src/p22/output.py",
+    "src/p22/smoothing.py",
+    str(RAW / "olsnw.m"),
+]
 TABLES = [1, 2, 4, 5, 6, 7]
 
 
@@ -270,7 +275,7 @@ def task_update_strips():
             CLEAN / "strips_updated.parquet",
             UPDATE / "strip_source_checks.json",
         ],
-        ["wrds_pull", "ingest:strips", "update_data"],
+        ["wrds_pull", "ingest:strips", "update_data", "snapshot"],
     )
 
 
@@ -342,7 +347,7 @@ def accept():
             "Published baseline acceptance failed; inspect the validation report"
         )
     print(
-        "Baseline accepted: 263 recomputed numeric cells; 3 supplied constants excluded."
+        "Baseline accepted: 264 recomputed numeric cells; 2 supplied historical constants excluded."
     )
 
 
@@ -481,7 +486,7 @@ def task_sector_clean():
             RESULTS / "cleaning.json",
             RESULTS / "filter_counts.csv",
         ],
-        ["sector_cash"],
+        ["sector_cash", "snapshot"],
     )
 
 
@@ -665,6 +670,7 @@ def task_data_quality():
         build,
         [
             "src/p22/data_quality.py",
+            "src/p22/coverage.py",
             "src/p22/figures.py",
             CLEAN / "sector_stock_months.parquet",
             CLEAN / "portfolios.parquet",
@@ -672,6 +678,7 @@ def task_data_quality():
             RESULTS / "construction.json",
             RESULTS / "filter_counts.csv",
             RESULTS / "monthly.parquet",
+            RESULTS / "annual.csv",
         ],
         [
             QUALITY / n
@@ -681,6 +688,7 @@ def task_data_quality():
                 "coverage.csv",
                 "cash_reconciliation.csv",
                 "industry_coverage.csv",
+                "annual_coverage.csv",
                 "summary.json",
                 "figures/data_validation.svg",
                 "figures/data_validation.png",
@@ -702,6 +710,9 @@ def task_final_report():
         *VALIDATION,
         QUALITY / "summary.json",
         QUALITY / "checks.csv",
+        QUALITY / "annual_coverage.csv",
+        OUT / "diagnostics/history.json",
+        RESULTS / "annual.csv",
         UPDATE / "summary.json",
         UPDATE / "cross_summary.json",
         UPDATE / "cross_source_checks.csv",
@@ -710,6 +721,7 @@ def task_final_report():
         RESULTS / "estimates.csv",
         UPDATE / "comparison.csv",
         *[UPDATE / f"tables/table_{n}.csv" for n in TABLES],
+        *[UPDATE / f"strip_rebuild_1996_2022/tables/table_{n}.csv" for n in [1, 2]],
         *[
             UPDATE / f"{kind}/tables/table_{n}.csv"
             for kind in ["author_common", "rebuild_common"]
@@ -759,7 +771,7 @@ def task_tour():
 
 def task_publication():
     """Stage only aggregate derived outputs for registered ChartBook assets."""
-    from p22.submission import stage_publication, PUBLIC, REPORT
+    from p22.submission import stage_publication, PUBLIC, REPORT, EXTRA_PUBLICATION
     from p22.sector.data import RESULTS
     from p22.data_quality import QUALITY
 
@@ -798,6 +810,8 @@ def task_publication():
         "report.pdf",
         "manifest.json",
     ]
+    names += list(EXTRA_PUBLICATION)
+    deps += list(EXTRA_PUBLICATION.values())
     names += [f"{prefix}table_{n}.csv" for prefix in ["", "updated_"] for n in TABLES]
     return local_task(
         stage_publication,
@@ -817,3 +831,42 @@ def task_publish():
     from p22.publish import publish
 
     return {"actions": [publish], "task_dep": ["submission"]}
+
+
+def task_snapshot():
+    """Verify the committed source snapshot before licensed-data analysis."""
+    from p22.snapshot import verify, LOCK
+    from p22.common import DATA
+
+    files = json.loads(LOCK.read_text())["files"]
+    return {
+        "actions": [
+            (verify, [], {"destination": OUT.parent / "snapshot_verification.json"})
+        ],
+        "file_dep": [
+            "src/settings.py",
+            "src/p22/snapshot.py",
+            str(LOCK),
+            *[str(DATA / name) for name in files],
+        ],
+        "uptodate": [False],  # Also detect newly added raw files on otherwise idle builds.
+        "targets": [str(OUT.parent / "snapshot_verification.json")],
+        "task_dep": ["fetch", "sector_cash", "wrds_pull", "update_data"],
+    }
+
+
+def task_snapshot_candidate():
+    """Explicitly write a candidate source lock for review; never overwrite the approved lock."""
+    from p22.snapshot import candidate
+
+    return {
+        "actions": [(candidate, [OUT.parent / "snapshot_candidate.json"])],
+        "verbosity": 2,
+    }
+
+
+def task_source_availability():
+    """Explicit read-only provider coverage check, separate from reproducible builds."""
+    from p22.availability import audit
+
+    return {"actions": [audit], "verbosity": 2}

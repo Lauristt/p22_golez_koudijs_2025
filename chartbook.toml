@@ -248,3 +248,103 @@ sources = ["Generated from the registered pipeline artifacts; see report artifac
 path = "docs_src/research/sector_tracker.md"
 [notes.direction_audit]
 path = "docs_src/research/sector_direction_audit.md"
+
+[dataframes.var_sensitivity]
+name = "Two-state VAR sensitivity"
+path = "_output/publication/var_sensitivity.csv"
+description = "Two-state VAR sensitivity"
+docs = "sector/annual.csv -> sector/robustness.py; aggregate cash portfolio states from CRSP, Compustat and FRED."
+sources = ["WRDS CRSP/Compustat; FRED CPIAUCSL"]
+
+[dataframes.industry_reference]
+name = "Industry code reference"
+path = "_output/publication/industry_reference.csv"
+description = "Industry code reference"
+docs = "French SIC definition headers -> sector/report.py; identifiers, names and definitions."
+sources = ["Kenneth French SIC 12 industry definitions"]
+
+[dataframes.annual_coverage]
+name = "Annual portfolio coverage ledger"
+path = "_output/publication/annual_coverage.csv"
+description = "Annual portfolio coverage ledger"
+docs = "sector monthly/annual artifacts -> coverage.py; each portfolio-year has an inclusion or omission reason."
+sources = ["WRDS CRSP/Compustat; French industry mapping; FRED CPIAUCSL"]
+
+[dataframes.validation_summary]
+name = "Published replication validation summary"
+path = "_output/publication/validation_summary.csv"
+description = "Published replication validation summary"
+docs = "Baseline table CSVs + frozen published benchmarks -> validation.py; counts exclude supplied constants."
+sources = ["Golez and Koudijs (2025), published tables and Mendeley package v1"]
+
+[dataframes.published_comparison]
+name = "Cell-by-cell replication comparison"
+path = "_output/publication/published_comparison.csv"
+description = "Cell-by-cell replication comparison"
+docs = "Generated baseline table cells compared with config/published_benchmarks.json using its fixed tolerance."
+sources = ["Golez and Koudijs (2025), published tables and Mendeley package v1"]
+
+[dataframes.author_summary]
+name = "Supplied author Figure 3 points"
+path = "_output/publication/author_summary.csv"
+description = "Supplied author Figure 3 points"
+docs = "Data_Summary.xlsx -> ingest.py -> figures.py; supplied points are a sensitivity, not an independent replication."
+sources = ["Mendeley v1 Data_Summary.xlsx"]
+
+[dataframes.forecast_ledger]
+name = "Legacy forecast ledger"
+path = "_output/publication/forecast_ledger.csv"
+description = "Legacy forecast ledger"
+docs = "Clean annual U.S. source -> extension_inputs.py -> expanding-window extension.py; annual aggregate observations only."
+sources = ["Mendeley v1 Data_US_1871_2022.xls"]
+
+[dataframes.forecast_metrics]
+name = "Legacy forecast scores"
+path = "_output/publication/forecast_metrics.csv"
+description = "Legacy forecast scores"
+docs = "Forecast ledger -> extension.py scoring; unchanged out-of-sample loss definitions."
+sources = ["Mendeley v1 Data_US_1871_2022.xls"]
+
+[dataframes.forecast_validation]
+name = "Legacy forecast timing checks"
+path = "_output/publication/forecast_validation.csv"
+description = "Legacy forecast timing checks"
+docs = "Clean U.S. inputs -> extension_inputs.py data and timing checks."
+sources = ["Mendeley v1 Data_US_1871_2022.xls"]
+
+[dataframes.forecast_loss_comparisons]
+name = "Legacy paired forecast loss differences"
+path = "_output/publication/forecast_loss_comparisons.csv"
+description = "Legacy paired forecast loss differences"
+docs = "Forecast ledger -> extension.py paired uncertainty; no trading claim."
+sources = ["Mendeley v1 Data_US_1871_2022.xls"]
+
+[charts.baseline_validation]
+name = "Baseline validation"
+path = "_output/publication/baseline_validation.svg"
+dataframe = "validation_summary"
+docs = "Generated from the linked registered dataframe; see its source lineage and the report caption."
+
+[charts.author_summary]
+name = "Author-summary sensitivity"
+path = "_output/publication/author_summary.svg"
+dataframe = "author_summary"
+docs = "Generated from the linked registered dataframe; see its source lineage and the report caption."
+
+[charts.forecast_predictions]
+name = "Legacy forecast comparison"
+path = "_output/publication/forecast_predictions.svg"
+dataframe = "forecast_ledger"
+docs = "Generated from the linked registered dataframe; see its source lineage and the report caption."
+
+[charts.forecast_loss]
+name = "Legacy forecast loss"
+path = "_output/publication/forecast_loss.svg"
+dataframe = "forecast_metrics"
+docs = "Generated from the linked registered dataframe; see its source lineage and the report caption."
+
+[charts.forecast_validation]
+name = "Legacy forecast validation"
+path = "_output/publication/forecast_validation.svg"
+dataframe = "forecast_validation"
+docs = "Generated from the linked registered dataframe; see its source lineage and the report caption."

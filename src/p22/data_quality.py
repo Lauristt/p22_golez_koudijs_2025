@@ -78,6 +78,19 @@ def build():
         cfg["maximum_median_monthly_cash_vs_effective_yield_gap"],
         "Small differences are expected from ex-date reinvestment; large gaps indicate unit/action errors.",
     )
+    from .coverage import annual_coverage
+    from .sector.data import config as sector_config
+
+    monthly = pd.read_parquet(RESULTS / "monthly.parquet")
+    annual = pd.read_csv(RESULTS / "annual.csv")
+    omissions = annual_coverage(monthly, annual, sector_config()["annual_end_year"])
+    omissions.to_csv(QUALITY / "annual_coverage.csv", index=False)
+    check(
+        "Unexplained annual omissions",
+        int(omissions.reason.eq("unexplained omission").sum()),
+        cfg["maximum_unexplained_annual_omissions"],
+        "Every omitted annual outcome has a recorded formation, month or return-coverage reason.",
+    )
     annual_gap = (
         cash.groupby("year")
         .cash_effective_gap.agg(["median", "max", lambda x: x.quantile(0.95)])

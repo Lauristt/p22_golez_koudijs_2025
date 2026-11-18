@@ -20,7 +20,26 @@ RESULTS = OUT.parent / "sector"
 
 
 def config():
-    return json.loads(CONFIG.read_text())
+    from settings import config as setting
+
+    cfg = json.loads(CONFIG.read_text())
+    endpoint = setting("END_DATE")
+    # Annual outcomes require complete calendar years; monthly retrieval can extend
+    # beyond this horizon for an explicitly recorded availability audit.
+    cfg["annual_end_year"] = (
+        endpoint.year
+        if (endpoint.month, endpoint.day) == (12, 31)
+        else endpoint.year - 1
+    )
+    last_month = pd.Period(cfg["stock_end_month"], freq="M")
+    last_complete_year = (
+        last_month.year if last_month.month == 12 else last_month.year - 1
+    )
+    if cfg["annual_end_year"] > last_complete_year:
+        raise ValueError(
+            "END_DATE exceeds the committed stock-source coverage; refresh sources explicitly"
+        )
+    return cfg
 
 
 def connection():

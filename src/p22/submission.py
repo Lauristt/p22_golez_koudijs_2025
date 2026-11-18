@@ -14,6 +14,26 @@ REPORT = OUT.parent / "report"
 PUBLIC = ROOT / "_output/publication"
 
 
+# Every retained publication chart and its aggregate input has an explicit registry entry.
+EXTRA_PUBLICATION = {
+    "var_sensitivity.csv": RESULTS / "var_sensitivity.csv",
+    "industry_reference.csv": RESULTS / "industry_reference.csv",
+    "annual_coverage.csv": QUALITY / "annual_coverage.csv",
+    "validation_summary.csv": OUT / "validation/summary.csv",
+    "published_comparison.csv": OUT / "validation/published_comparison.csv",
+    "author_summary.csv": OUT / "figure_data/figure_3_author_summary.csv",
+    "forecast_ledger.csv": OUT / "extension/forecasts.csv",
+    "forecast_metrics.csv": OUT / "extension/metrics.csv",
+    "forecast_validation.csv": OUT / "extension/validation.csv",
+    "forecast_loss_comparisons.csv": OUT / "extension/loss_comparisons.csv",
+    "baseline_validation.svg": OUT / "figures/validation.svg",
+    "author_summary.svg": OUT / "figures/figure_3_author_summary.svg",
+    "forecast_predictions.svg": OUT / "extension/forecasts.svg",
+    "forecast_loss.svg": OUT / "extension/loss.svg",
+    "forecast_validation.svg": OUT / "extension/validation.svg",
+}
+
+
 def ascii_text(value):
     """Normalize typography for portable pdfLaTeX without changing values."""
     return (
@@ -109,6 +129,18 @@ def tables():
             "Sector coverage. First and last years bound the sample; observation counts expose gaps and should not be mistaken for uninterrupted coverage.",
         )
     )
+    items.append(
+        (
+            OUT / "validation/published_comparison.csv",
+            "Cell-by-cell replication acceptance. Numeric cells are compared with the frozen printed-value tolerance; supplied historical smoothing constants are explicitly excluded from independent evidence.",
+        )
+    )
+    items.append(
+        (
+            QUALITY / "annual_coverage.csv",
+            "Annual coverage reasons. Counts distinguish eligibility failures, incomplete calendar years and invalid monthly observations; unexplained omissions stop the pipeline.",
+        )
+    )
     return items
 
 
@@ -119,8 +151,12 @@ def table_caption(number, folder):
         er = f.loc["ER"].dropna()
         return f"Estimated ER ranges from {er.min():.3f} to {er.max():.3f}; shares are model-dependent and are not clipped to zero or one."
     if number == 4:
-        return "Summary statistics distinguish historical samples. Smoothing values marked with a star are supplied constants, not independent estimates; changed-sample smoothing is unavailable."
-    return "Summary statistics describe the units, dispersion and eligible sample used by the predictive regressions; the update uses its explicitly reported coverage."
+        return f"Mean payout ranges from {f.loc['Payout (%)'].min():.1f}% to {f.loc['Payout (%)'].max():.1f}% across historical samples. Postwar smoothing is calculated from nominal growth; historical smoothing remains supplied or unavailable."
+    if number == 1:
+        returns = f.loc["Return mean (%)"]
+        return f"Mean annual market return is {returns.iloc[0]:.2f}% versus {returns.iloc[1]:.2f}% for dividend strips; their different cash-flow horizons motivate the predictability comparison."
+    payout = f.loc["Payout (%)"]
+    return f"Mean portfolio payout ranges from {payout.min():.1f}% to {payout.max():.1f}%; the portfolio sorts therefore create variation in the paper's duration proxy. Missing earnings constrain payout and smoothing summaries."
 
 
 def report():
@@ -153,7 +189,7 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
     ]
     parts.append(
         tex_escape(
-            f"The paper-sample translation reproduces {count} independently calculated numeric cells within the committed rounding tolerance. Three Table 4 smoothing constants remain unrecomputed because their estimation file is absent from the authors' package."
+            f"The paper-sample translation reproduces {count} independently calculated numeric cells within the committed rounding tolerance. Two historical Table 4 smoothing entries remain unrecomputed because early earnings and the upstream estimation file are absent. The postwar entry is recomputed using nominal growth; the real-growth convention is reported separately."
         )
     )
     parts.append("\n\\subsection{Recent-data update}\n" + tex_escape(update["verdict"]))
@@ -184,9 +220,26 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
     parts.append(
         "\n\\section{Generated results}\nAll numerical results, captions containing estimates, tables and figures below are generated from pipeline artifacts. The archived forecasting exercise is a sensitivity appendix, not the consultation-agreed product.\n"
     )
+    smooth = json.loads((OUT / "diagnostics/history.json").read_text())["smoothing"]
+    parts.append(
+        tex_escape(
+            f"Postwar smoothing equals {smooth['nominal']:.3f} using nominal growth and {smooth['real']:.3f} using real growth, over {smooth['matched_growth_years']} matched growth observations. The nominal convention matches the printed entry; this convention distinction remains explicit."
+        )
+    )
     manifest = []
     for path, caption in tables():
         f = pd.read_csv(path)
+        if path.name == "published_comparison.csv":
+            f = f.drop(columns=["status"])
+            f["tolerance"] = f["tolerance"].map(lambda x: f"{x:.4g}")
+            f["difference"] = f["difference"].map(lambda x: f"{x:.3g}" if pd.notna(x) else "—")
+        if path.name == "annual_coverage.csv":
+            f = (
+                f.groupby(["portfolio", "reason"])
+                .size()
+                .rename("portfolio_years")
+                .reset_index()
+            )
         if path.name == "annual.csv":
             f = (
                 f.groupby(["industry_name", "portfolio"])
@@ -271,17 +324,30 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
         if path.stem == "data_validation":
             caption = quality["caption"]
         elif "sector" in path.parts:
-            caption = "Industry estimates and uncertainty show whether valuation comparisons are stable enough to interpret; wide intervals preclude ranking."
-        elif path.stem == "figure_3":
-            caption = "Payout and ER are compared descriptively across available historical and portfolio samples; the fitted relationship does not identify causation."
+            row = comparison[comparison.industry_id == 0].iloc[0]
+            caption = f"Industry-neutral low-minus-high ER is {row.low_minus_high_ER:.3f}, with interval [{row.lower:.3f}, {row.upper:.3f}]. The interval spans zero, so this sample does not establish a payout ordering within industries."
+        elif path.stem in ["figure_3", "figure_3_author_summary"]:
+            folder = path.parent.parent
+            points = pd.read_csv(folder / "figure_data" / f"{path.stem}.csv")
+            caption = f"ER ranges from {points.ER.min():.3f} to {points.ER.max():.3f} across the plotted samples. Payout and ER are compared descriptively; mixed time-series and portfolio points do not identify causation."
+            if path.stem == "figure_3_author_summary":
+                caption += " This is the supplied author-summary sensitivity, not independent numerical replication."
         elif path.stem == "figure_1":
-            caption = "Trailing payout and dividend-price ratios document the valuation environment; the horizontal axis reports the calendar endpoint of each window."
+            points = pd.read_csv(path.parent.parent / "figure_data/figure_1.csv")
+            first, last = points.iloc[0], points.iloc[-1]
+            caption = f"Trailing payout changes from {first.payout:.1%} in {int(first.year)} to {last.payout:.1%} in {int(last.year)}; trailing D/P changes from {first.dividend_price:.1%} to {last.dividend_price:.1%}. These endpoint comparisons describe the shift in payouts and valuation."
+        elif "extension" in path.parts:
+            metrics = pd.read_csv(OUT / "extension/metrics.csv")
+            if path.stem == "validation":
+                checks = pd.read_csv(OUT / "extension/validation.csv")
+                caption = f"{int(checks.passed.sum())} of {len(checks)} legacy forecast input/timing checks pass. This supports alignment of inputs, not the forecasting value of payout."
+            else:
+                best = metrics.loc[metrics.rmse_log_pp.idxmin()]
+                interaction = metrics[metrics.model == "Payout interaction"].iloc[0]
+                caption = f"The {best.model} has the lowest out-of-sample RMSE ({best.rmse_log_pp:.2f} log percentage points); the payout-interaction RMSE is {interaction.rmse_log_pp:.2f}. This legacy exercise does not establish a forecasting improvement from the interaction."
         else:
-            caption = (
-                "Generated "
-                + path.stem.replace("_", " ")
-                + ". This diagnostic distinguishes estimated results from uncertainty and source limitations; see the associated tables."
-            )
+            counts = pd.read_csv(OUT / "validation/summary.csv")
+            caption = f"{int(counts.within_tolerance.sum())} independently computed numeric cells meet the published-value tolerance; {int(counts.source_constants.sum())} supplied historical constants remain excluded. Passing the computed cells is not a complete-replication claim."
         parts.append(
             "\n\\begin{figure}[p]\\centering\n"
             + f"\\includegraphics[width=\\linewidth,height=.78\\textheight,keepaspectratio]{{figures/{target.name}}}\n"
@@ -447,6 +513,8 @@ def stage_publication():
             OUT / f"update/tables/table_{n}.csv", PUBLIC / f"updated_table_{n}.csv"
         )
     shutil.copy2(REPORT / "report.pdf", PUBLIC / "report.pdf")
+    for name, source in EXTRA_PUBLICATION.items():
+        shutil.copy2(source, PUBLIC / name)
 
     write_json(
         PUBLIC / "manifest.json",

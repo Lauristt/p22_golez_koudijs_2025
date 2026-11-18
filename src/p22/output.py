@@ -17,7 +17,7 @@ TABLE_INFO = {
     ),
     4: (
         "Historical market: summary statistics",
-        "Real annual series. Payout coverage is incomplete before 1945. Smoothing* is copied from constants in the authors’ script, whose separate estimation file is not supplied; it is NOT independently recomputed.",
+        "Real annual series. Payout coverage is incomplete before 1945. Smoothing*: the postwar nominal-growth ratio is calculated, with real-growth sensitivity in diagnostics. The two historical values remain supplied constants because early earnings and the separate estimation file are missing.",
     ),
     5: (
         "Historical market: predictability",

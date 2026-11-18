@@ -34,14 +34,14 @@ def calculate(data=None, directory=None, note=""):
     dp_strip = np.log(dividend / data["Div_strip_18m"].to_numpy())
     table1 = np.array(
         [
-            [np.mean(annual[0]) * 100, np.mean(annual[1]) * 100],
-            [np.std(annual[0], ddof=1) * 100, np.std(annual[1], ddof=1) * 100],
-            [np.mean(annual[2]) * 100, np.nan],
-            [np.std(annual[2], ddof=1) * 100, np.nan],
-            [np.mean(np.exp(dp_market)) * 100, np.mean(np.exp(dp_strip)) * 100],
+            [np.nanmean(annual[0]) * 100, np.nanmean(annual[1]) * 100],
+            [np.nanstd(annual[0], ddof=1) * 100, np.nanstd(annual[1], ddof=1) * 100],
+            [np.nanmean(annual[2]) * 100, np.nan],
+            [np.nanstd(annual[2], ddof=1) * 100, np.nan],
+            [np.nanmean(np.exp(dp_market)) * 100, np.nanmean(np.exp(dp_strip)) * 100],
             [
-                np.std(np.exp(dp_market), ddof=1) * 100,
-                np.std(np.exp(dp_strip), ddof=1) * 100,
+                np.nanstd(np.exp(dp_market), ddof=1) * 100,
+                np.nanstd(np.exp(dp_strip), ddof=1) * 100,
             ],
         ]
     )
@@ -66,12 +66,15 @@ def calculate(data=None, directory=None, note=""):
         predictor = dp[:n]
         outcomes = [annual[col], annual[2]] + ([dp_market[h:]] if col == 0 else [])
         for j, y in enumerate(outcomes):
-            fit = regression(y, predictor, cfg["hac_monthly_lags"])
+            valid = np.isfinite(y) & np.isfinite(predictor)
+            fit = regression(y[valid], predictor[valid], cfg["hac_monthly_lags"])
             non = np.mean(
                 [
-                    regression(y[i::h], predictor[i::h], cfg["hac_annual_lags"]).tstat[
-                        1
-                    ]
+                    regression(
+                        y[i::h][valid[i::h]],
+                        predictor[i::h][valid[i::h]],
+                        cfg["hac_annual_lags"],
+                    ).tstat[1]
                     for i in range(h)
                 ]
             )
@@ -92,6 +95,10 @@ def calculate(data=None, directory=None, note=""):
         {
             "monthly_levels": len(data),
             "overlapping_12_month_outcomes": n,
+            "complete_market_return_windows": int(np.isfinite(annual[0]).sum()),
+            "complete_strip_return_windows": int(np.isfinite(annual[1]).sum()),
+            "missing_strip_prices": int(data.Div_strip_18m.isna().sum()),
+            "missing_strip_returns": int(data.Div_strip_ret.iloc[1:].isna().sum()),
             "first_month": str(data.Date.iloc[0].date()),
             "last_month": str(data.Date.iloc[-1].date()),
             "non_overlap_hac_lags": cfg["hac_annual_lags"],

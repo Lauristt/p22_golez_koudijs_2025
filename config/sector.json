@@ -3,7 +3,6 @@
   "first_accounting_year": 1950,
   "retrieval_cutoff": "2026-11-17",
   "stock_end_month": "2026-09",
-  "annual_end_year": 2025,
   "accounting_lag_months": 6,
   "payout_window_years": 10,
   "minimum_firms_per_side": 5,

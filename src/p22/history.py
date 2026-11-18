@@ -65,7 +65,13 @@ def calculate(us=US, end=None, payout=None, directory=None, smoothing=None, note
     cfg = settings()
     end = end or cfg["baseline_end_year"]
     directory = directory or OUT
-    smoothing = smoothing or cfg["table4_smoothing_source_constants"]
+    from .smoothing import us_smoothing
+
+    smooth_audit = us_smoothing(us, end)
+    smoothing = list(smoothing or cfg["table4_smoothing_source_constants"])
+    smoothing[0] = smooth_audit["nominal"]
+    note += " Post-1945 smoothing is recomputed from nominal growth, matching the printed entry; real-growth sensitivity is in diagnostics. Early/full-history earnings inputs are unavailable."
+
     early, uk, pre, post, us = segments(us, end)
     groups = [[post], [early, uk, pre], [early, uk, us]]
     # Labels reflect the configured endpoint rather than silently implying 2022.
@@ -129,6 +135,7 @@ def calculate(us=US, end=None, payout=None, directory=None, smoothing=None, note
         directory / "diagnostics/history.json",
         {
             "samples": diagnostics,
-            "smoothing_status": "Three constants supplied in Table_4_Time_Series.m; missing upstream estimation file. Not independently reproduced.",
+            "smoothing": smooth_audit,
+            "smoothing_status": "Postwar nominal estimate recomputed; two historical constants remain supplied. Changed-sample full-history smoothing is unavailable.",
         },
     )

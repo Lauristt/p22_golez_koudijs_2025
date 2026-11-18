@@ -129,6 +129,7 @@ def build():
     cfg = config()
     base = cache_dir()
     CLEAN.mkdir(parents=True, exist_ok=True)
+    RESULTS.mkdir(parents=True, exist_ok=True)
     stocks = pd.concat(
         [pd.read_parquet(p) for p in sorted(base.glob("stocks_*.parquet"))],
         ignore_index=True,
