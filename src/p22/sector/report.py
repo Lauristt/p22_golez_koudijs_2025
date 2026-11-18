@@ -85,8 +85,7 @@ def build():
         & (est.portfolio == "All")
         & (est.industry_id > 0)
     ]
-    body = f"""<p class="eyebrow">Research review · Aggregate derived results</p>
-<h1>Sector ER Tracker</h1><p class="lead">Does the payout association persist within industries?</p>
+    body = f"""<h1>Sector ER Tracker</h1><p class="lead">Does the payout association persist within industries?</p>
 <p><strong>Cash-dividend implementation.</strong> These estimates use split-adjusted cash-dividend events, annual stock formation and established dividend payers.
 Independent data checks are linked below. Remaining differences in history and accounting timing mean the stock-level rebuild is not an exact reproduction of the authors' upstream portfolios.</p>
 <p>Monthly stocks through {cfg["stock_end_month"]}; complete annual outcomes through {cfg["annual_end_year"]}.
