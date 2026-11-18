@@ -1,100 +1,75 @@
 # P22: Equity Duration and Predictability
 
-Replication and extension of Benjamin Golez and Peter Koudijs (2025), *Equity duration and predictability*, Journal of Financial Economics **172**, 104114. [Paper DOI](https://doi.org/10.1016/j.jfineco.2025.104114).
+Replication and update of Golez and Koudijs (2025), *Equity duration and predictability*, Journal of Financial Economics **172**, 104114, plus **Sector ER Tracker**, the consultation-agreed extension confirmed by the team on November 18, 2026. [Paper DOI](https://doi.org/10.1016/j.jfineco.2025.104114).
 
-**Status: Python baseline and PayoutForecast implemented.** Tables 1, 2, 4, 5, 6, 7 and Figures 1, 3 are generated from the authors’ Mendeley package. All 263 independently recomputed numeric table cells match published rounding; three Table 4 smoothing values remain explicitly labeled source constants. Tables 4, 5 and Figure 1 are updated through 2025 and Tables 1, 2 through August 2025 (see Update). Updating Tables 6 and 7, raw-stock reconstruction, and the final report remain future work. The team-selected annual forecasting extension and local review site are implemented. See [implementation and audit](REPLICATION.md).
+Team: Yuting Li (Lauris Li; Lauristt), Yiyao Wang (PriscillaWyy), Gary Miao (garymmmjw), and Luke Zhu (1143051639Luke). Each contributor uses their own Git identity.
 
-## Team
+## Build the complete submission
 
-Lauris Li (Yuting Li; Lauristt), Yiyao Wang (PriscillaWyy), Gary Miao (garymmmjw), Luke Zhu (1143051639Luke). Setup commits use Lauris Li; each teammate should use their own author identity for subsequent work.
+Requires Git, [uv](https://docs.astral.sh/uv/), Python 3.12, and a TeX distribution providing `pdflatex` and standard packages (`booktabs`, `longtable`, `pdflscape`, `lmodern`, `hyperref`). TeX Live works on Linux/Windows; MacTeX works on macOS. The full build needs your own WRDS access to CRSP, Compustat, CCM and OptionMetrics. No credentials or licensed input files are shipped.
 
-## Clean-clone setup
-
-Requires Git and [uv](https://docs.astral.sh/uv/). The project uses Python 3.12 and a committed lockfile. No MATLAB/LaTeX installation is needed. The default build uses the public authors’ package for the baseline and extension; no WRDS credentials are needed. The separate optional update needs CRSP and OptionMetrics access; see Update.
-
-```bash
+```sh
 git clone git@github.com:Lauristt/p22_golez_koudijs_2025.git
 cd p22_golez_koudijs_2025
+# While this work is under review:
+git switch feature/sector-er-tracker
 uv sync --frozen
-uv run doit site
+cp .env.example .env
+# Edit WRDS_USERNAME in .env and configure your own WRDS ~/.pgpass.
+uv run doit
+uv run doit checks
 uv run python src/serve_review.py
 ```
 
-Open `http://127.0.0.1:8000/review/` while the server is running. Use `--port 8001` if port 8000 is occupied. All paths are resolved from the repository or configured data/output directories, not the original author’s laptop.
+Open <http://127.0.0.1:8000/> for ChartBook, `/sector/` for the agreed extension, and `/report/report.pdf` for the complete generated report. Nothing depends on the original author's local filesystem. For pip users: create a Python 3.12 virtual environment, install `requirements.txt`, and run `doit`.
 
-`uv run doit` downloads missing pinned inputs, cleans them, estimates the assigned exhibits and extension, and validates them. `uv run doit site` also builds the ChartBook documentation and assembles the local review under `docs/review/`. A second run skips unchanged work. `uv run doit accept` checks published-value agreement; `uv run doit checks` tests numerical methods and dependency rebuilding. For continuous local rebuilding, run `uv run python src/watch_pipeline.py`. The separate ChartBook site builds with `uv run doit site`. Template example analyses are not executed.
+The default `doit` target is `submission`: fetch → clean → replicate/update/extend → enforce validation → generate LaTeX/PDF and execute the notebook → stage aggregate publication outputs → build ChartBook. A repeat run skips unchanged tasks. `uv run doit site` builds the same full review site. With no WRDS access, `uv run doit replicate checks` runs the public original-sample replication and tests, but is **not** the complete submission. CI uses that public command and synthetic licensed-workflow tests.
 
-The baseline implementation is included on `main`. Raw inputs, generated outputs and personal study materials remain local and untracked.
+Raw downloads are cached and resumed; an initial full WRDS build can take time. A missing subscription or failed validation stops the dependent work rather than substituting data. The PDF build stops with an installation instruction if `pdflatex` is absent.
 
-For pip users, `requirements.txt` is exported from `uv.lock`; use Python 3.12 and a virtual environment, install with `pip install -r requirements.txt`, then run `doit`. To update dependencies, update `pyproject.toml`, run `uv lock`, and regenerate requirements with `uv export --no-hashes --no-dev --format requirements-txt --output-file requirements.txt`.
+## What the pipeline delivers
 
-## Assigned scope
+- Assigned baseline Tables **1, 2, 4, 5, 6, 7** and Figures **1, 3**. Tables 8/9 are outside scope.
+- Recent-data versions of the same exhibits. Annual outcomes end in **2025**; accessible OptionMetrics SPX data end in **August 2025**, and the stock cache reaches **September 2026**. Partial 2026 data are not treated as full-year outcomes.
+- A paper-aligned stock-level cross-section using established dividend payers, January portfolio formation, terciles and absolute 0.5 payout groups. The available ten-year historical screen limits this reconstruction to **1970–2025**; it is compared against the authors' portfolios over common years rather than silently spliced onto incompatible units.
+- The agreed **Sector ER Tracker**: historical SIC industries, within-industry payout groups, identical monthly industry weights on both sides, common-sample comparison with market-wide sorts, full-sample and trailing-window estimates, joint uncertainty and a richer two-state VAR sensitivity.
+- Independent data checks, an explanatory validation table and coverage/reconciliation figure, an executed data-tour notebook, and one generated LaTeX document containing displayed results tables and all publication figures.
+- Registered ChartBook dataframes, charts, notebook and report, with source metadata and raw-to-result lineage. Publication staging contains aggregate derived outputs, never individual stock/accounting records or source workbooks.
 
-| Exhibit | Paper page | Workstream |
-|---|---:|---|
-| Table 1 | 4 | Strip/market summary statistics |
-| Table 2 | 5 | Strip/market predictive regressions |
-| Table 4 | 7 | Historical summary statistics |
-| Figure 1, both panels | 8 | Payout and dividend-price history |
-| Table 5 | 9 | Historical predictive regressions |
-| Table 6 | 10 | Portfolio summary statistics |
-| Table 7 | 10 | Portfolio predictive regressions |
-| Figure 3 | 11 | Combined ER/payout summary |
+The former PayoutForecast proposal remains an explicitly labeled historical sensitivity appendix. It does not replace Sector ER Tracker.
 
-Tables 8 and 9 are excluded.
+## What Sector ER Tracker is for
 
-## Data and configuration
+An equity researcher can use it to assess whether payout-related valuation decomposition differences persist within industries and whether those comparisons survive uncertainty and specification changes. ER is a contribution to variation in log dividend-price ratios; it is **not** a return forecast, R-squared, Treasury-duration estimate or trading recommendation. A null result or wide interval is an informative product output.
 
-[Authors' package, version 1](https://data.mendeley.com/datasets/fp6fryn7h3/1) is the first benchmark. Additional sources: Benjamin Golez's dividend-strip series; Golez-Koudijs (2018) historical series; CRSP and Compustat via WRDS; Davis-Fama-French book equity from Kenneth French. The course permits CRSP S&P 500 returns in place of Datastream. Package ingestion is implemented and pinned by file hashes; WRDS pulls and recent-data update code are implemented separately; their inputs are not included in a clone. Original inputs and outputs stay ignored locally because the package includes third-party data restrictions.
+The primary universe requires positive dividends in all ten preceding calendar years and ten available fiscal observations, plus usable earnings and time-valid CCM links. Negative cumulative earners are excluded. The broad nonpayer prototype and its controlled direction audit are documented separately; the original reversed ordering was not an exact replication of the paper's selection rules.
 
-Optional ignored `.env` sets machine facts only: `DATA_DIR`, `OUTPUT_DIR` and `WRDS_USERNAME` (see `.env.example`; defaults live in `src/settings.py`). The analysis window `START_DATE`/`END_DATE` is a committed constant in `src/settings.py` and is never read from `.env`, environment variables or the command line, so the same commit always builds the same outputs. The replication always uses the paper's sample through 2022 (`baseline_end_year` in `config/replication.json`). `END_DATE` (currently 2025-12-31) sets how far the separately labelled update runs. Every doit task lists `src/settings.py` as a file dependency, so changing `END_DATE` reruns the pipeline; the update stops with a clear error if the pinned source does not cover the new year.
+Cash dividends use ex-date amounts and cumulative share factors to adjust for splits. Monthly portfolio units withdraw cash, and annual returns include those withdrawals. Stock weights drift between January formations; terminal delisting proceeds are reinvested pro rata in survivors. Industry sleeves are recombined with identical equal weights each month. Accounts become usable at the latest of fiscal date plus six months, preliminary date, and final date; records older than two years are not carried forward. Historical revisions remain, so this is pseudo-real-time.
 
-## Pipeline and next steps
+## Validation and scientific limitations
 
-Retain `.cruft.json`: this project was generated using `cruft create https://github.com/backofficedev/cookiecutter_chartbook`. Use `uv run cruft check` before reviewing future template updates.
+`config/published_benchmarks.json` retains the original published-rounding rule: absolute tolerance **0.0051**, exact integer counts, no fitting to target cells. The baseline has reproduced **263** independently computed numeric cells. **Three Table 4 smoothing entries are author-supplied constants**, because the separate estimation file is absent; they are excluded from independent acceptance counts. This is an unresolved replication limitation, not a claimed full-score result.
 
-The implemented dependency graph is original files → cleaned Parquet → estimates → figures → validation/report → hash history. `config/replication.json` contains baseline settings; `config/published_benchmarks.json` supplies validation references only, never estimator inputs.
+`config/data_validation.json` registers the new cash/annual-construction gates before their first evaluation: numerical identities and weight sums, unique stock-month keys, cash-event matching, and agreement between cash-event yields and independent total/ex-distribution return fields. Every check writes its observation and tolerance. Coverage and filter counts are reported rather than forced to an invented target. Failed gates stop acceptance.
 
-## Update (Tables 1, 2, 4, 5 and Figure 1)
+The earlier strip-rebuild price/return diagnostics used exploratory thresholds after viewing historical results. They are explicitly not presented as blind preregistered validation. The current stock rebuild also differs from the authors' prepared portfolios in available history, reporting lag and eligibility. Its overlap correlations, missing earnings years and sample counts are exposed. Missing realized earnings invalidate earnings-dependent summaries; they are not filled with invented values. These limits prevent honestly claiming every rubric item is fully resolved.
 
-All update outputs are under `_output/replication/update/` (`tables/`, `figures/`, `comparison.csv`, `summary.json`, `source_checks.json`, `strip_source_checks.json`). The paper-sample replication is unchanged.
+The primary uncertainty calculation uses a joint stationary time-series bootstrap with expected block length five annual pairs and a committed seed. Calendar gaps force block restarts, and all four comparison portfolios share draws. Intervals do not cover model misspecification or historical data revisions. Near-zero denominators and discounted terminal-condition failures remain visible. The richer VAR uses the matrix long-run mapping, not the scalar formula applied to a multivariable regression.
 
-**Tables 4, 5 and Figure 1, through 2025.** The authors' U.S. 1871–2022 price, dividend and earnings columns are identical to the annual `price`, `d12` and `e12` series of Goyal, Welch and Zafirov (2024), and the authors' CPI growth equals Goyal's `infl` for 1914–2022. The pipeline downloads Goyal's pinned `Data2025.xlsx` (hash in `config/update_sources.json`), checks that overlap with a 1e-12 tolerance fixed in advance, appends 2023–`END_DATE`, and reruns the replication code.
+## Configuration, reproducibility and sources
 
-**Tables 1 and 2, through August 2025.** No public dividend-strip series extends past 2022, so strips are rebuilt from WRDS: month-end SPX quotes from OptionMetrics (last available month 2025-08) and the CRSP S&P 500 file (`src/p22/pull_wrds.py`, cached in `_data/wrds/`). `src/p22/strip_construction.py` regresses call-minus-put mid prices on strike for each expiry (Theil–Sen; strikes 0.85–1.15 of the index; spreads at most 10% of the mid), which gives the strip price and the option-implied discount factor. It then projects each month's prices to be nondecreasing in maturity (dividends are nonnegative), interpolates the 18-month price and rolls the held strip every January and July, as in the paper. Months after 2022 are appended to the authors' file.
+Copy `.env.example` to ignored `.env` for **machine facts and credentials only**: `DATA_DIR`, `OUTPUT_DIR`, `WRDS_USERNAME`. Passwords stay in the WRDS/libpq password file. `PGPASSFILE` may point to your own alternative credential file. Do not put secrets in commands, notebooks or Git.
 
-Validation against the authors' 1996–2022 series: the rebuilt 18-month strip price has correlation 0.988 and a median gap of 2.7%; the CRSP index equals the authors' index; and CRSP-implied monthly dividends are within 1.2% (median). Recomputing Tables 1/2 for 1996–2022 with the rebuilt strips (`update/strip_rebuild_1996_2022/`) gives strip ER 0.62, EDG 0.35 and D/P 67.2% (paper: 0.56, 0.40, 67.0%). Monthly strip returns are noisier than the authors' (correlation 0.54) because end-of-day quotes replace their intraday matches. These tolerances were chosen while making this comparison, not blind. The 2023–2025 months are about three times as volatile as earlier ones, so the strip update is less reliable than the market update.
+`START_DATE` and `END_DATE` are committed constants in `src/settings.py`; `.env`, environment and command-line date overrides are ignored. Workstream lookbacks, stock retrieval cutoff and bootstrap settings are committed JSON configuration. Updating data requires a reviewed configuration change, not each machine's clock. Author and Goyal downloads have fixed source hashes. WRDS caches have dated manifests; historical vendors can revise data, so identical retrieval dates alone are not a guarantee of identical vendor vintages. Generated scientific artifacts avoid run-time timestamps; the local append-only build history is operational metadata.
 
-**Did the results hold up?** For the market, the decomposition holds: through 2025 the post-1945 expected-return share is 0.89 (paper sample 0.91) and the dividend-growth share 0.12 (0.10). Return predictability alone is weaker: the post-1945 return t-statistic falls from 2.10 to 1.69. For strips, through August 2025 the strip ER is 0.77 against 0.96 for the market (paper: 0.56 vs 0.96). The short-duration claim still has the smaller expected-return share, but the gap narrows, and the noisier post-2022 strip data likely bias the strip ER upward (Section 2.2 of the paper). Table 4 smoothing is left blank where its sample changed. Tables 6 and 7 are not yet updated; they need a CRSP/Compustat portfolio rebuild.
+Sources: [Mendeley package v1](https://doi.org/10.17632/fp6fryn7h3.1), pinned Goyal annual data (`config/update_sources.json`), WRDS CRSP/Compustat/CCM/OptionMetrics, [Kenneth French industry definitions](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html), and [FRED CPIAUCSL](https://fred.stlouisfed.org/series/CPIAUCSL). Every registered dataframe has source descriptions and links in `chartbook.toml`.
 
-**WRDS.** The strip update needs a WRDS account with CRSP and OptionMetrics. Set `WRDS_USERNAME` in `.env` and store the password through the WRDS `~/.pgpass` setup. The optional `uv run doit update` caches the WRDS files; later update runs reuse them. The public baseline and extension do not depend on this task. CI builds the public-data site and runs tests.
+Data cleaning is separate from analysis: `ingest.py`, `update_data.py` and `sector/clean.py` produce tidy inputs; `history.py`, `strips.py`, `portfolios.py`, `cross_update.py` and the sector analysis modules estimate results. `submission.py` renders the final artifacts. Source data, PDFs of the paper, credentials and generated reports are ignored by Git.
 
-Next: reconstruct restricted raw-security portfolios from CRSP/Compustat (WRDS coverage now runs through 2025), update the strip and cross-section exhibits, recover the missing smoothing-estimation code, register approved outputs for publication, and complete the final submission materials.
+Retain `.cruft.json`, which records initialization with `cruft create https://github.com/backofficedev/cookiecutter_chartbook`. `uv.lock` pins dependencies; `requirements.txt` is its pip export. Refresh it after a dependency change with `uv export --no-hashes --no-dev --format requirements-txt --output-file requirements.txt`.
 
-Future work should go through teammate-reviewed pull requests. Every member must author at least one merged PR and review a teammate's PR under the course rubric.
+## Publication and collaboration
 
-## Extension
+The source repository remains private. The generated site is published separately at https://lauristt.github.io/p22-equity-duration-site/ from the public `Lauristt/p22-equity-duration-site` repository. After building and inspecting locally, run `uv run doit publish` with Git/gh authentication to update only its `gh-pages` branch. No WRDS credentials are needed in GitHub Actions, and no raw caches are uploaded. Publication is explicit, never part of an ordinary build. Substantive source changes remain on the feature branch and require teammate review; the graded main-branch snapshot must be merged by the team before its deadline. Do not rewrite shared history or overwrite a teammate's Git identity.
 
-**Team-selected PayoutForecast is implemented; instructor approval has not been verified.** It compares the historical mean, dividend yield, and yield plus lagged payout and their interaction. Initial training targets are 1946–1980; expanding-window evaluation targets are 1981–2022. Payout is the ratio of ten-year dividend sums to earnings sums, ending one year before the forecast origin. Centering uses each training window only.
-
-Run `uv run doit extension` for the standalone audit, or `uv run doit site` for the full review. Dates and resampling settings are committed in `config/extension.json`. Outputs under `_output/replication/extension/` include every forecast, coefficients and training centers, features, model metrics, loss comparisons, validation checks, figures and a hash manifest. The source dataset contract and timing checks are in `src/p22/extension_inputs.py`; compatible annual data must retain those field definitions and units.
-
-The report computes out-of-sample R² against both benchmarks and conditional percentile intervals using 2,000 paired circular five-year-block resamples (seed 2026). It reports negative findings without changing the model. Intervals condition on the fitted forecast sequence and do not refit models or provide a formal nested-model test. The historical data are revised, and 2021–2022 were already examined in a separate exploratory exercise; do not describe the entire evaluation as an untouched holdout.
-
-The website is generated from results, with no hardcoded empirical estimates. Changing tracked inputs, estimation code or configuration causes PyDoit to rebuild affected outputs; unchanged runs skip work. Generated pages and source data remain ignored. This local review does not automatically publish or verify the optional post-2022 update.
-
-## Site and CI
-
-`uv run doit site` builds the initial ChartBook site. GitHub Actions runs tests and a documentation build on pushes and PRs. A separate manual Pages workflow deploys `docs/` after GitHub Settings > Pages > Source is set to GitHub Actions. The setup site contains no paper screenshots or restricted data. Publishing the initial site does not imply the replication is complete.
-
-## Milestones
-
-Consultation by November 13, 2026; final group meeting by December 11, 2026. The graded main-branch snapshot is 24 hours before the booked final meeting. Meetings are not booked by this setup.
-
-[Assignment](https://finm-32800.github.io/FinalProject/potential_final_projects.html) | [Rubric](https://finm-32800.github.io/FinalProject/final_project_rubric.html)
-
-## Optional Sector ER Tracker prototype
-
-A separate stock-level industry extension is available on the feature branch. With your own WRDS credentials, run `uv run doit sector_site`, then `uv run python src/serve_review.py` and open <http://127.0.0.1:8000/sector/>. It uses current CRSP data through September 2026 and complete annual outcomes through 2025. Raw data and the licensed local review are not pushed or included in the public build.
-
-This first implementation uses an explicitly labeled effective-distribution proxy, not validated cash dividends. The strict industry-neutral comparison enforces a common sample and minimum observation requirement. See [construction, reproduction and remaining validation](docs_src/research/sector_tracker.md). The existing paper replication and PayoutForecast extension remain separate.
+[Direction audit](docs_src/research/sector_direction_audit.md) · [Sector methodology](docs_src/research/sector_tracker.md) · [Rubric status](docs_src/research/rubric_status.md)

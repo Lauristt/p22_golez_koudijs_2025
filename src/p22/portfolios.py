@@ -9,14 +9,22 @@ from .ingest import PORTFOLIOS
 from .output import PORTFOLIO_ROWS, predictive_rows, save_table
 
 
-def calculate():
+def calculate(data=None, directory=None, note=""):
     """Estimate annual portfolio summaries and predictability without stock re-sorting."""
     cfg = settings()
-    data = pd.read_parquet(CLEAN / "portfolios.parquet")
-    data = data[data.year <= cfg["baseline_end_year"]]
+    directory = directory or OUT
+    if data is None:
+        data = pd.read_parquet(CLEAN / "portfolios.parquet")
+        data = data[data.year <= cfg["baseline_end_year"]]
     t6 = np.empty((13, 6))
     t7 = np.empty((13, 6))
     diagnostics = []
+    smoothing_years = set(
+        data.groupby("year")
+        .eg.apply(lambda x: np.isfinite(x).all())
+        .loc[lambda x: x]
+        .index
+    )
     for col, name in enumerate(PORTFOLIOS):
         d = data[data.portfolio == name].copy()
         h = cfg["rolling_years"]
@@ -26,7 +34,10 @@ def calculate():
         dp = d.dp.to_numpy()
         ret = d.ret.to_numpy()[1:]
         growth = d.dg.to_numpy()[1:]
-        smooth = np.std(growth, ddof=1) / np.std(d.eg.to_numpy()[1:], ddof=1)
+        smooth_mask = d.year.iloc[1:].isin(smoothing_years).to_numpy()
+        smooth = np.std(growth[smooth_mask], ddof=1) / np.std(
+            d.eg.to_numpy()[1:][smooth_mask], ddof=1
+        )
         t6[:, col] = [
             d.n_stocks.mean(),
             d.n_stocks.min(),
@@ -55,6 +66,6 @@ def calculate():
                 "last_year": int(d.year.max()),
             }
         )
-    save_table(6, t6, PORTFOLIO_ROWS, PORTFOLIOS)
-    save_table(7, t7, predictive_rows(), PORTFOLIOS)
-    write_json(OUT / "diagnostics/portfolios.json", diagnostics)
+    save_table(6, t6, PORTFOLIO_ROWS, PORTFOLIOS, directory, note)
+    save_table(7, t7, predictive_rows(), PORTFOLIOS, directory, note)
+    write_json(directory / "diagnostics/portfolios.json", diagnostics)

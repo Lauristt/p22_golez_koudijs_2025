@@ -26,6 +26,7 @@ def theme():
             "legend.frameon": False,
             "savefig.facecolor": "white",
             "svg.fonttype": "none",
+            "svg.hashsalt": "p22-reproducible-figures",
         }
     )
 
@@ -35,7 +36,11 @@ def save(fig, name, directory=None):
     path = (directory or OUT) / "figures"
     path.mkdir(parents=True, exist_ok=True)
     for ext in ["svg", "png"]:
-        fig.savefig(path / f"{name}.{ext}", dpi=180)
+        fig.savefig(
+            path / f"{name}.{ext}",
+            dpi=180,
+            metadata={"Date": None} if ext == "svg" else None,
+        )
     plt.close(fig)
 
 

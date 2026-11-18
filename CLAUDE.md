@@ -17,3 +17,7 @@ Keep the handoff current when material decisions, data availability, verified re
 ### Sector ER Tracker (November 17, 2026)
 
 New work is on `feature/sector-er-tracker`, never main/master. Start with `docs_src/research/sector_tracker.md`. Code: `src/p22/sector/`; settings: `config/sector.json`; optional commands: `uv run doit sector` / `uv run doit sector_site`. This is a local licensed-data prototype, separate from PayoutForecast. Current source data reach September 2026; annual analysis ends in 2025. Do not describe the CIZ effective-distribution proxy as cash dividends and enforce the minimum of 20 common annual pairs for neutral comparisons. Corporate-action cash reconciliation, external aggregate validation and richer specification remain outstanding. Keep data/report outputs out of Git and the public site. Preserve the pre-existing modification to `Pitch/Extension_Pitch.docx`; it was not part of this implementation.
+
+
+### Rubric rebuild (November 18, 2026)
+The user confirmed Sector ER Tracker was agreed at consultation. The default pipeline now targets the full submission, not PayoutForecast. Read README.md and docs_src/research/rubric_status.md before changing tasks. New cash-event extraction, clean panel, annual formations, cross-sectional update, data-quality artifacts, stationary block inference, VAR sensitivity, generated TeX/PDF, executed notebook and ChartBook staging replace the earlier proxy-only product. Preserve explicit scientific limitations and never quietly substitute a public-only CI build for the full submission.

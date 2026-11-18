@@ -11,8 +11,6 @@ stored in the repository. Each year is cached under DATA_DIR/wrds and only
 missing files are pulled, so a rebuild without WRDS access reuses local copies.
 """
 
-from settings import config
-
 from .common import DATA, settings
 
 WRDS = DATA / "wrds"
@@ -38,21 +36,25 @@ def pull():
     missing = [t for t in targets() if not t.exists()]
     if not missing:
         return
-    import wrds
+    import pandas as pd
+    from .sector.data import connection, sql
 
     WRDS.mkdir(parents=True, exist_ok=True)
     end = settings()["update_end_year"]
-    try:
-        username = config("WRDS_USERNAME")
-    except ValueError as error:
-        raise RuntimeError(
-            "WRDS data are not cached under DATA_DIR/wrds; set WRDS_USERNAME in .env "
-            "(and store the password with the WRDS ~/.pgpass setup) to pull them"
-        ) from error
-    db = wrds.Connection(wrds_username=username)
+    db = connection()
+
+    def read(query, date_cols):
+        frame = sql(db, query)
+        for col in date_cols:
+            frame[col] = pd.to_datetime(frame[col])
+        for col in frame.columns:
+            if col not in date_cols and col != "cp_flag":
+                frame[col] = pd.to_numeric(frame[col], errors="raise")
+        return frame
+
     try:
         if not index_path().exists():
-            frame = db.raw_sql(
+            frame = read(
                 "select caldt, spindx, sprtrn, vwretd, vwretx from crsp.msp500_v2 "
                 f"where caldt between '1995-12-01' and '{end}-12-31' order by caldt",
                 date_cols=["caldt"],
@@ -71,7 +73,7 @@ def pull():
                 from optionm.opprcd{year} o join month_end m on o.date = m.date
                 where o.secid = {SPX_SECID} and o.best_bid > 0
                   and o.exdate - o.date between 60 and 1100"""
-            frame = db.raw_sql(query, date_cols=["date", "exdate"])
+            frame = read(query, date_cols=["date", "exdate"])
             frame.to_parquet(option_path(year), index=False)
     finally:
         db.close()

@@ -3,7 +3,6 @@
 import json
 import platform
 import subprocess
-from datetime import datetime, timezone
 from html import escape
 
 import numpy as np
@@ -220,11 +219,7 @@ def provenance():
     """Record file hashes for each completed build without modifying upstream sources."""
     expected = json.loads((ROOT / "config/authors_package.json").read_text())["files"]
     inputs = {
-        (
-            str(p.relative_to(ROOT))
-            if p.is_relative_to(ROOT)
-            else "authors/original/" + p.name
-        ): sha256(p)
+        "authors/original/" + p.name: sha256(p)
         for p in sorted(RAW.iterdir())
         if p.is_file()
     }
@@ -234,7 +229,7 @@ def provenance():
             ROOT / "dodo.py",
             ROOT / "pyproject.toml",
             ROOT / "uv.lock",
-            *sorted((ROOT / "src/p22").glob("*.py")),
+            *sorted((ROOT / "src/p22").rglob("*.py")),
             *sorted((ROOT / "config").glob("*.json")),
         ]
     }
@@ -246,20 +241,19 @@ def provenance():
     outputs = {
         str(p.relative_to(OUT)): sha256(p)
         for p in sorted(OUT.rglob("*"))
-        if p.is_file() and "provenance" not in p.parts
+        if p.is_file()
+        and p.relative_to(OUT).parts[0]
+        in {"tables", "figures", "figure_data", "validation", "extension", "index.html"}
     }
-    stamp = datetime.now(timezone.utc).isoformat()
+    stamp = subprocess.check_output(
+        ["git", "show", "-s", "--format=%cI", "HEAD"], cwd=ROOT, text=True
+    ).strip()
     record = {
         "built_at_utc": stamp,
         "python": platform.python_version(),
         "git_commit": subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
         ).strip(),
-        "git_dirty": bool(
-            subprocess.check_output(
-                ["git", "status", "--porcelain"], cwd=ROOT, text=True
-            ).strip()
-        ),
         "settings": settings(),
         "source_doi": "10.17632/fp6fryn7h3.1",
         "input_hashes": inputs,

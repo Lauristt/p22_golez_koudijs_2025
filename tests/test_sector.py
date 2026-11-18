@@ -189,3 +189,82 @@ def test_zero_payout_median_keeps_nonpayers_in_low_group():
     assert groups.loc["Low", "firm_count"] == 3
     assert groups.loc["Low", "payout_ratio"] == 0
     assert groups.loc["High", "firm_count"] == 2
+
+
+def test_cash_event_adjustment_uses_the_split_factor_before_payment():
+    from p22.sector.clean import cash_yields
+
+    events = pd.DataFrame(
+        dict(
+            permno=[1, 1],
+            disexdt=["2020-08-07", "2020-08-31"],
+            disseqnbr=[1, 2],
+            disdivamt=[0.8, 0.2],
+            dlycumfacshr=[4.0, 1.0],
+            previous_share_factor=[4.0, 4.0],
+            previous_price=[100.0, 100.0],
+        )
+    )
+    result, _ = cash_yields(events)
+    # Cash before a four-for-one split is .8 per original share; cash after is 4*.2.
+    assert result.cash_yield.iloc[0] == pytest.approx(0.016)
+    events.loc[1, "dlycumfacshr"] = np.nan
+    assert pd.isna(cash_yields(events)[0].cash_yield.iloc[0])
+
+
+def test_annual_holdings_drift_and_delisting_proceeds_are_reinvested():
+    from p22.sector.annual_portfolios import hold_year
+
+    initial = pd.DataFrame({"permno": [1, 2], "mthprevcap": [1.0, 1.0]})
+    monthly = pd.DataFrame(
+        [
+            [1, 1, "2020-01-31", 1.0, 0.0, "N"],
+            [2, 2, "2020-01-31", 0.0, 0.0, "N"],
+            [1, 1, "2020-02-29", -0.5, 0.0, "A"],
+            [2, 2, "2020-02-29", 0.0, 0.0, "N"],
+            [2, 2, "2020-03-31", 0.1, 0.0, "N"],
+        ],
+        columns=["permno", "permco", "date", "mthretx", "cash_yield", "mthdelflg"],
+    )
+    monthly["date"] = pd.to_datetime(monthly.date)
+    monthly["mthret"] = monthly.mthretx
+    got = hold_year(initial, monthly, 0.95)
+    assert got[0]["price_return"] == pytest.approx(0.5)
+    assert got[1]["price_return"] == pytest.approx(-1 / 3)
+    assert got[2]["price_return"] == pytest.approx(0.1)
+    assert got[2]["market_cap_coverage"] == 1.0
+
+
+def test_paper_membership_excludes_nonpayers_and_keeps_threshold_ties_together():
+    from p22.sector.annual_portfolios import memberships
+
+    january = pd.DataFrame(
+        {
+            "permno": range(1, 7),
+            "permco": range(1, 7),
+            "gvkey": list("abcdef"),
+            "mthprevcap": 10.0,
+            "payout": [0.0, 0.1, 0.2, 0.3, 0.5, 0.8],
+            "industry_id": 1,
+            "industry_name": "NoDur",
+            "paper_eligible": [False, True, True, True, True, True],
+        }
+    )
+    groups = memberships(january, 1)
+    assert all(1 not in group.permno.values for _, _, _, group in groups)
+    threshold = {label: set(g.permno) for i, _, label, g in groups if i == -2}
+    assert 5 in threshold["Above 0.5"] and 5 not in threshold["Below 0.5"]
+
+
+def test_stationary_bootstrap_includes_short_calendar_runs():
+    from p22.sector.estimate import stationary_indices
+
+    years = np.r_[np.arange(1970, 1980), 2000, np.arange(2010, 2020)]
+    index = stationary_indices(years, 1000, 5, np.random.default_rng(12))
+    assert index.shape == (1000, len(years))
+    assert set(np.unique(index)) == set(range(len(years)))
+    # An isolated year is represented; after it, sampling must restart rather
+    # than always continuing into the next calendar run.
+    position = np.where(years == 2000)[0][0]
+    after = index[:, 1:][index[:, :-1] == position]
+    assert len(set(after)) > 5

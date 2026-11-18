@@ -4,98 +4,12 @@ The first release uses CIZ effective terminal distributions. They satisfy the
 constructed monthly return identity but are NOT literal cash dividends.
 """
 
-import re
 import numpy as np
 import pandas as pd
 
 from ..common import write_json
 from .data import cache_dir, config, RESULTS
-
-
-def industry_map(text):
-    lookup = np.full(10000, 12, dtype=int)
-    labels = {12: "Other"}
-    current = None
-    for line in text.splitlines():
-        header = re.match(r"\s*(\d{1,2})\s+(\w+)\s+", line)
-        bounds = re.match(r"\s*(\d{4})-(\d{4})", line)
-        if header:
-            current = int(header[1])
-            labels[current] = header[2]
-        elif bounds:
-            lookup[int(bounds[1]) : int(bounds[2]) + 1] = current
-    return lookup, labels
-
-
-def accounting_features(frame, cfg):
-    f = frame.copy()
-    for c in ["datadate", "pdate", "fdate"]:
-        f[c] = pd.to_datetime(f[c])
-    f = f[f.datadate <= pd.Timestamp(cfg["retrieval_cutoff"])]
-    duplicates = f.duplicated(["gvkey", "fyear"], keep=False)
-    f = f[~duplicates].sort_values(["gvkey", "fyear"]).copy()
-    for col in ["ni", "dvc"]:
-        f[col] = pd.to_numeric(f[col], errors="coerce")
-    h = cfg["payout_window_years"]
-    group = f.groupby("gvkey", sort=False)
-    for col in ["ni", "dvc"]:
-        f[col + "_sum"] = group[col].transform(
-            lambda s: s.rolling(h, min_periods=h).sum()
-        )
-    span = group.fyear.transform(lambda s: s - s.shift(h - 1))
-    f["eligible_payout"] = (span == h - 1) & (f.ni_sum > 0) & (f.dvc_sum >= 0)
-    # A missing input anywhere in a ten-year window prevents a score.
-    f["payout"] = (f.dvc_sum / f.ni_sum).where(f.eligible_payout)
-    conservative = f.datadate + pd.DateOffset(months=cfg["accounting_lag_months"])
-    f["available_date"] = pd.concat([conservative, f.pdate, f.fdate], axis=1).max(
-        axis=1
-    )
-    return f, int(duplicates.sum())
-
-
-def attach_accounting(stocks, accounts, links):
-    """Join links at each formation date, reject ambiguous links, then as-of accounts."""
-    s = stocks.copy()
-    s["formation_date"] = s.date - pd.offsets.MonthEnd(1)
-    l = links.copy()
-    l["permno"] = pd.to_numeric(l.lpermno, errors="coerce")
-    l = l.dropna(subset=["permno"])
-    l["permno"] = l.permno.astype(int)
-    l["linkdt"] = pd.to_datetime(l.linkdt)
-    l["linkenddt"] = pd.to_datetime(l.linkenddt).fillna(pd.Timestamp.max.normalize())
-    s["_row"] = np.arange(len(s))
-    joined = s[["_row", "permno", "formation_date"]].merge(l, on="permno", how="inner")
-    joined = joined[
-        (joined.formation_date >= joined.linkdt)
-        & (joined.formation_date <= joined.linkenddt)
-    ]
-    joined = joined[["_row", "gvkey"]].drop_duplicates()
-    ambiguous = joined.duplicated("_row", keep=False)
-    ambiguous_n = int(joined.loc[ambiguous, "_row"].nunique())
-    joined = joined[~ambiguous]
-    s = s.merge(joined, on="_row", how="left")
-    available = accounts[
-        ["gvkey", "available_date", "datadate", "ni_sum", "dvc_sum", "payout"]
-    ].copy()
-    # Multiple accounting periods released on the same date: use latest fiscal period.
-    available = available.sort_values(["datadate"]).drop_duplicates(
-        ["gvkey", "available_date"], keep="last"
-    )
-    linked = s[s.gvkey.notna()].sort_values("formation_date")
-    if len(linked):
-        linked = pd.merge_asof(
-            linked,
-            available.sort_values("available_date"),
-            by="gvkey",
-            left_on="formation_date",
-            right_on="available_date",
-            direction="backward",
-        )
-        # Do not carry an abandoned company's accounting indefinitely.
-        stale = (linked.formation_date - linked.datadate).dt.days > 730
-        linked.loc[stale, ["payout", "ni_sum", "dvc_sum"]] = np.nan
-    unlinked = s[s.gvkey.isna()]
-    return pd.concat([linked, unlinked], ignore_index=True), ambiguous_n
+from .clean import industry_map, accounting_features, attach_accounting
 
 
 def portfolio_month(group, minimum_coverage):
@@ -350,6 +264,7 @@ def annualize(monthly, cpi, cfg):
                     "market_cap_coverage": r.market_cap_coverage,
                     "accounting_cap_coverage": r.accounting_cap_coverage,
                     "payout_ratio": r.payout_ratio,
+                    "earnings_yield": r.get("earnings_yield", np.nan),
                 }
             )
             unit = price
@@ -382,6 +297,8 @@ def annualize(monthly, cpi, cfg):
                     "price_unit": p,
                     "effective_distribution_unit": d,
                     "real_price_unit": p / cend,
+                    "start_price_unit": start.start_P,
+                    "real_earnings_unit": start.start_P * start.earnings_yield / cend,
                     "real_distribution_unit": d / cend,
                     "r": np.log((p + d) / start.start_P * cstart / cend),
                     "dp": np.log(d / p) if d > 0 else np.nan,

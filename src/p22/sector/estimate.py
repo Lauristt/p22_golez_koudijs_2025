@@ -57,13 +57,33 @@ def block_indices(years, draws, block, rng):
     ).reshape(draws, -1)[:, :n]
 
 
+def stationary_indices(years, draws, mean_block, rng):
+    """Stationary time-series bootstrap; gaps force a new random block.
+
+    Every observed pair can start a block, including short runs and isolated
+    years. This avoids excluding observations that cannot start a fixed-length
+    moving block. Joint equation rows and compared portfolios share indices.
+    """
+    years = np.asarray(years)
+    n = len(years)
+    indices = np.empty((draws, n), dtype=int)
+    indices[:, 0] = rng.integers(n, size=draws)
+    for t in range(1, n):
+        previous = indices[:, t - 1]
+        candidate = (previous + 1) % n
+        contiguous = (previous + 1 < n) & (years[candidate] == years[previous] + 1)
+        keep = contiguous & (rng.random(draws) < 1 - 1 / mean_block)
+        indices[:, t] = np.where(keep, candidate, rng.integers(n, size=draws))
+    return indices
+
+
 def fit(frame, cfg, indices=None):
     n = len(frame)
     if n < cfg["minimum_regression_pairs"]:
         return {"n_obs": n, "quality_flags": "insufficient_observations"}
     v = frame[["x", "r", "g", "next_dp"]].to_numpy(float)
     b, rho, denom, er, edg = coefficients(v)
-    flags = ["effective_distribution_proxy", "revised_accounting"]
+    flags = ["cash_dividends", "annual_formation", "revised_accounting"]
     if abs(denom) < cfg["denominator_warning"]:
         flags.append("near_zero_denominator")
     if abs(rho * b[2]) >= 1:
@@ -84,7 +104,7 @@ def fit(frame, cfg, indices=None):
         window_end=int(frame.year.max()),
     )
     if indices is None:
-        indices = block_indices(
+        indices = stationary_indices(
             frame.year.to_numpy(),
             cfg["bootstrap_draws"],
             cfg["bootstrap_block_years"],
@@ -154,7 +174,7 @@ def build():
     comparisons = []
     if len(common) >= cfg["minimum_regression_pairs"]:
         years = np.array(sorted(common))
-        idx = block_indices(
+        idx = stationary_indices(
             years,
             cfg["bootstrap_draws"],
             cfg["bootstrap_block_years"],

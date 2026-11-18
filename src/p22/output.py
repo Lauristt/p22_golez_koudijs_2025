@@ -25,7 +25,7 @@ TABLE_INFO = {
     ),
     6: (
         "Payout portfolios: summary statistics",
-        "1945–2022 author-provided portfolios; 77 annual outcomes. Ten-year trailing payout; value-weighting and stock selection were performed upstream by the authors. This pipeline does not reconstruct the raw CRSP/Compustat stock panel.",
+        "1945–2022 author-provided portfolios; 77 annual outcomes. Ten-year trailing payout; value-weighting and stock selection were performed upstream by the authors. The baseline uses these prepared portfolios; the separately labelled update reconstructs the stock panel.",
     ),
     7: (
         "Payout portfolios: predictability",
