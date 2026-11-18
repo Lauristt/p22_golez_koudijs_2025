@@ -7,7 +7,11 @@
   "accounting_lag_months": 6,
   "payout_window_years": 10,
   "minimum_firms_per_side": 5,
-  "rolling_windows": [20, 30, 40],
+  "rolling_windows": [
+    20,
+    30,
+    40
+  ],
   "minimum_regression_pairs": 20,
   "bootstrap_draws": 500,
   "bootstrap_block_years": 5,
@@ -15,5 +19,9 @@
   "denominator_warning": 0.05,
   "minimum_market_cap_coverage": 0.95,
   "industry_taxonomy": "French 12 SIC industries",
-  "distribution_measure": "CIZ effective month-end distributions, not literal cash dividends"
+  "distribution_measure": "Split-adjusted USD cash dividends on ex-dates; cash withdrawn monthly",
+  "stock_formation": "annual January; terminal proceeds reinvested pro rata",
+  "industry_sleeve_weights": "equal each month on both sides",
+  "payer_screen": "positive dividends in all ten preceding calendar years and ten available fiscal years",
+  "uncertainty": "stationary bootstrap of joint annual pairs; gaps force block restarts"
 }

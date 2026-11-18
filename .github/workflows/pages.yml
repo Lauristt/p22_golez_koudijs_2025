@@ -1,28 +1,16 @@
-name: Publish ChartBook
+name: Check public Pages publication
 on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: false
 jobs:
-  publish:
+  check:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --frozen
-      - run: uv run doit site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Verify separately published site
+        run: |
+          curl --fail --retry 3 https://lauristt.github.io/p22-equity-duration-site/
+          curl --fail --retry 3 --output /dev/null https://lauristt.github.io/p22-equity-duration-site/report/report.pdf
+# Build with WRDS locally, then run `uv run doit publish`.
+# Only generated aggregate outputs go to the public p22-equity-duration-site repo.
+# Its gh-pages branch is deployed by GitHub Pages; credentials never enter Actions.

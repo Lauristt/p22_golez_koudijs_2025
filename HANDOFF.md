@@ -137,3 +137,15 @@ The final median rule assigns ties to low payout, preserving zero-payout firms t
 ## November 18, 2026: direction investigation
 
 Read `docs_src/research/sector_direction_audit.md` before interpreting the sector table. The prototype includes nonpayers, unlike the paper's established-dividend-payer screen. A controlled market-wide median rerun requiring dividends in all ten fiscal years changes low-minus-high ER from -0.401 to +0.077 (1975–2025); terciles reduce this to about +0.007. This does not validate the remaining construction or establish statistical significance. `src/p22/sector/investigate.py` reproduces cached-source ablations. Production settings and website results were deliberately not changed during the audit. The old industry-composition interpretation is premature until a paper-compatible stock-level benchmark is established.
+
+## November 18, 2026 — full rubric pipeline (supersedes earlier status)
+
+The user confirmed **Sector ER Tracker** was agreed with the instructor. README and AGENTS now record that decision. The default `uv run doit` builds the full licensed-data submission; `uv run doit replicate checks` is the public-data CI profile only.
+
+Implemented separate cash-event cleaning, split-adjusted annual portfolios, prior ten-year dividend-payer screens, matching industry weights, stationary-block paired uncertainty and two-state VAR sensitivity. Fixed handling of delisting proceeds. The same updated Table 6/7 and Figure 3 outputs are generated from rebuilt stock portfolios, with overlap diagnostics and missing-earnings disclosure. The other assigned exhibits update through their source-specific available endpoints.
+
+Seven observed-data gates, a coverage/reconciliation figure and table, one generated TeX/PDF, an executed data-tour notebook and registered ChartBook assets are integrated into the task graph. Publication manifests invalidate the site when staged outputs change. Generated logs and stock-level files are excluded from publication. Full build and 56 tests passed during this work; consult CI and the current output manifests after changes.
+
+The source stays on `feature/sector-er-tracker`, not main. User authorized a separate public generated-site repository after GitHub rejected Pages for the private source repository's plan. `uv run doit publish` targets only `Lauristt/p22-equity-duration-site`, branch `gh-pages`. No force pushes or private-source publication are needed.
+
+Unresolved scientific limitations: three Table 4 smoothing constants; exploratory earlier strip thresholds; stock reconstruction starts in 1970 and does not exactly reproduce the authors' upstream portfolios; revised accounting and sparse common-year coverage limit interpretation. Do not claim 115/115 or silently adjust thresholds. The baseline independently matches 263 cells; those supplied constants are excluded. Preserve the user's pre-existing change to `Pitch/Extension_Pitch.docx`.

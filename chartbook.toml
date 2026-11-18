@@ -1,19 +1,250 @@
 [project]
 name = "P22: Equity Duration and Predictability"
-description = "Python replication of assigned baseline exhibits from Golez and Koudijs (2025); with an expanding-window PayoutForecast audit."
+description = "Paper replication, recent-data update, and the agreed Sector ER Tracker extension."
 maintainer = "Lauris Li"
 contributors = ["Lauris Li", "Yiyao Wang", "Gary Miao", "Luke Zhu"]
 repo_url = "https://github.com/Lauristt/p22_golez_koudijs_2025"
-site_url = "https://lauristt.github.io/p22_golez_koudijs_2025/"
+site_url = "https://lauristt.github.io/p22-equity-duration-site/"
 os_compatibility = ["Windows", "Linux", "macOS"]
 requires_chartbook = ">=0.4.0"
 enable_data_download = false
 
 [scripts]
 build = "doit"
-test = "pytest"
+test = "doit replicate checks"
 
-# Register empirical outputs and their source metadata when implemented.
-[dataframes]
-[charts]
-[notebooks]
+[dataframes.payout_history]
+name = "Payout history"
+path = "_output/publication/payout_history.csv"
+docs = "Clean annual trailing payout and D/P for the original Figure 1. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1"]
+providers = ["Golez and Koudijs"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1"]
+
+[dataframes.baseline_decomposition]
+name = "Baseline decomposition"
+path = "_output/publication/baseline_decomposition.csv"
+docs = "Recomputed Figure 3 points linked to baseline Tables 4-7. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1"]
+providers = ["Golez and Koudijs"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1"]
+
+[dataframes.updated_payout_history]
+name = "Updated payout history"
+path = "_output/publication/updated_payout_history.csv"
+docs = "Updated annual payout history; author inputs plus pinned Goyal annual observations. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1", "Goyal Data2025.xlsx; config/update_sources.json"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.updated_decomposition]
+name = "Updated decomposition"
+path = "_output/publication/updated_decomposition.csv"
+docs = "Updated Figure 3 points. Stock-level and historical sample coverage differ; see the report. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1", "WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.data_checks]
+name = "Data checks"
+path = "_output/publication/data_checks.csv"
+docs = "Observed numerical data gates and tolerances; config/data_validation.json records prospective policy. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1", "WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.coverage]
+name = "Coverage"
+path = "_output/publication/coverage.csv"
+docs = "Annual stock-month attrition through historical-industry, accounting and dividend-history filters. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.cash_reconciliation]
+name = "Cash reconciliation"
+path = "_output/publication/cash_reconciliation.csv"
+docs = "Paying-stock-month cash yield versus independently recorded total/ex-distribution return difference. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.sector_annual]
+name = "Sector annual"
+path = "_output/publication/sector_annual.csv"
+docs = "Clean complete-year cash portfolio units, real returns, earnings and dividend-price ratios. Individual stock data are not staged. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.sector_estimates]
+name = "Sector estimates"
+path = "_output/publication/sector_estimates.csv"
+docs = "Annual ER/EDG estimates, block intervals, sample sizes, denominator and quality flags. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.sector_comparison]
+name = "Sector comparison"
+path = "_output/publication/sector_comparison.csv"
+docs = "Common-year within-industry versus market-wide payout comparisons with paired intervals. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.portfolio_overlap]
+name = "Portfolio overlap"
+path = "_output/publication/portfolio_overlap.csv"
+docs = "Independent comparison against authors supplied portfolios on common historical years. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1", "WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.table_1]
+name = "Table 1"
+path = "_output/publication/table_1.csv"
+docs = "Full-precision baseline Table 1; estimates use author inputs, not benchmark targets. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1"]
+providers = ["Golez and Koudijs"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1"]
+
+[dataframes.updated_table_1]
+name = "Updated table 1"
+path = "_output/publication/updated_table_1.csv"
+docs = "Updated Table 1. Coverage and unresolved construction differences are disclosed in the report. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1", "WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL", "Goyal Data2025.xlsx", "WRDS OptionMetrics SPX"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.table_2]
+name = "Table 2"
+path = "_output/publication/table_2.csv"
+docs = "Full-precision baseline Table 2; estimates use author inputs, not benchmark targets. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1"]
+providers = ["Golez and Koudijs"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1"]
+
+[dataframes.updated_table_2]
+name = "Updated table 2"
+path = "_output/publication/updated_table_2.csv"
+docs = "Updated Table 2. Coverage and unresolved construction differences are disclosed in the report. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1", "WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL", "Goyal Data2025.xlsx", "WRDS OptionMetrics SPX"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.table_4]
+name = "Table 4"
+path = "_output/publication/table_4.csv"
+docs = "Full-precision baseline Table 4; estimates use author inputs, not benchmark targets. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1"]
+providers = ["Golez and Koudijs"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1"]
+
+[dataframes.updated_table_4]
+name = "Updated table 4"
+path = "_output/publication/updated_table_4.csv"
+docs = "Updated Table 4. Coverage and unresolved construction differences are disclosed in the report. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1", "WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL", "Goyal Data2025.xlsx", "WRDS OptionMetrics SPX"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.table_5]
+name = "Table 5"
+path = "_output/publication/table_5.csv"
+docs = "Full-precision baseline Table 5; estimates use author inputs, not benchmark targets. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1"]
+providers = ["Golez and Koudijs"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1"]
+
+[dataframes.updated_table_5]
+name = "Updated table 5"
+path = "_output/publication/updated_table_5.csv"
+docs = "Updated Table 5. Coverage and unresolved construction differences are disclosed in the report. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1", "WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL", "Goyal Data2025.xlsx", "WRDS OptionMetrics SPX"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.table_6]
+name = "Table 6"
+path = "_output/publication/table_6.csv"
+docs = "Full-precision baseline Table 6; estimates use author inputs, not benchmark targets. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1"]
+providers = ["Golez and Koudijs"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1"]
+
+[dataframes.updated_table_6]
+name = "Updated table 6"
+path = "_output/publication/updated_table_6.csv"
+docs = "Updated Table 6. Coverage and unresolved construction differences are disclosed in the report. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1", "WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL", "Goyal Data2025.xlsx", "WRDS OptionMetrics SPX"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.table_7]
+name = "Table 7"
+path = "_output/publication/table_7.csv"
+docs = "Full-precision baseline Table 7; estimates use author inputs, not benchmark targets. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1"]
+providers = ["Golez and Koudijs"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1"]
+
+[dataframes.updated_table_7]
+name = "Updated table 7"
+path = "_output/publication/updated_table_7.csv"
+docs = "Updated Table 7. Coverage and unresolved construction differences are disclosed in the report. Lineage: raw source caches -> src/p22 cleaning modules -> analysis modules -> publication staging. Raw files and security-level observations are never published."
+sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1", "WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL", "Goyal Data2025.xlsx", "WRDS OptionMetrics SPX"]
+providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[charts.baseline_payout]
+name = "Baseline payout"
+path = "_output/publication/baseline_payout.svg"
+dataframe = "payout_history"
+docs = "Original Figure 1: trailing payout and dividend-price history."
+
+[charts.baseline_decomposition]
+name = "Baseline decomposition"
+path = "_output/publication/baseline_decomposition.svg"
+dataframe = "baseline_decomposition"
+docs = "Original Figure 3: recomputed descriptive payout/ER relationship."
+
+[charts.updated_payout]
+name = "Updated payout"
+path = "_output/publication/updated_payout.svg"
+dataframe = "updated_payout_history"
+docs = "Updated Figure 1 through the committed annual endpoint."
+
+[charts.updated_decomposition]
+name = "Updated decomposition"
+path = "_output/publication/updated_decomposition.svg"
+dataframe = "updated_decomposition"
+docs = "Updated Figure 3 with explicit shorter stock-history coverage."
+
+[charts.data_validation]
+name = "Data validation"
+path = "_output/publication/data_validation.svg"
+dataframe = "cash_reconciliation"
+docs = "Coverage attrition and cash-event reconciliation against independent return fields."
+
+[charts.sector_comparison]
+name = "Sector comparison"
+path = "_output/publication/sector_comparison.svg"
+dataframe = "sector_comparison"
+docs = "Payout ER differences and joint 95 percent bootstrap intervals; no return-spread interpretation."
+
+[notebooks.data_tour]
+name = "Cleaned data and Sector ER Tracker tour"
+path = "_output/publication/data_tour.ipynb"
+description = "Executed walkthrough of cleaned data, independent checks, the update and valuation decomposition."
+
+[files.final_report]
+name = "Complete generated LaTeX report"
+path = "_output/publication/report.pdf"
+docs = "Single generated document containing the project's displayed results tables and figures."
+sources = ["Generated from the registered pipeline artifacts; see report artifact_manifest.json."]
+
+[notes.methodology]
+path = "docs_src/research/sector_tracker.md"
+[notes.direction_audit]
+path = "docs_src/research/sector_direction_audit.md"

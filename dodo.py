@@ -16,7 +16,7 @@ from p22.extension import ARTIFACTS, DIRECTORY
 DOIT_CONFIG = {
     "backend": "sqlite3",
     "dep_file": os.environ.get("P22_DOIT_DB", ".doit-db.sqlite"),
-    "default_tasks": ["replicate"],
+    "default_tasks": ["submission"],
     "check_file_uptodate": "md5",
 }
 COMMON = [
@@ -215,7 +215,7 @@ def task_provenance():
     return stage(
         "provenance",
         [
-            *sorted((ROOT / "src/p22").glob("*.py")),
+            *sorted((ROOT / "src/p22").rglob("*.py")),
             *sorted((ROOT / "config").glob("*.json")),
             *[DIRECTORY / name for name in ARTIFACTS],
             *[RAW / n for n in files],
@@ -364,6 +364,23 @@ def build_site():
     from p22.review_site import build
 
     build()
+    from p22.sector.report import site as sector_site
+    from p22.submission import REPORT
+    from p22.data_quality import QUALITY
+    import shutil
+
+    sector_site()
+    destination = ROOT / "docs/report"
+    if destination.exists():
+        shutil.rmtree(destination)
+    destination.mkdir()
+    for name in ["report.pdf", "report.tex", "artifact_manifest.json"]:
+        shutil.copy2(REPORT / name, destination / name)
+    shutil.copytree(REPORT / "figures", destination / "figures")
+    shutil.copytree(QUALITY, ROOT / "docs/quality", dirs_exist_ok=True)
+    shutil.copytree(
+        OUT / "update", ROOT / "docs/review/replication/update", dirs_exist_ok=True
+    )
 
 
 def task_site():
@@ -374,6 +391,7 @@ def task_site():
             "dodo.py",
             "README.md",
             "chartbook.toml",
+            ROOT / "_output/publication/manifest.json",
             "src/p22/review_site.py",
             "src/p22/extension_report.py",
             OUT / "index.html",
@@ -414,11 +432,11 @@ def task_site():
                 for ext in ["png", "svg"]
             ],
         ],
-        "task_dep": ["replicate"],
+        "task_dep": ["replicate", "publication"],
     }
 
 
-# Optional licensed-data research; never part of the public/default pipeline.
+# Licensed-data stages in the full submission; skipped by the public CI profile.
 def task_sector_fetch():
     from p22.sector.data import fetch, targets
 
@@ -438,32 +456,59 @@ def task_sector_fetch():
     }
 
 
-def task_sector_construct():
-    from p22.sector.construct import build
-    from p22.sector.data import RESULTS, targets
+def task_sector_cash():
+    """Fetch split factors for USD cash-dividend ex-dates."""
+    from p22.sector.cash_data import fetch, targets
 
-    return {
-        "actions": [build],
-        "file_dep": [
-            "src/settings.py",
-            "src/p22/sector/data.py",
-            "src/p22/common.py",
-            "dodo.py",
-        ]
-        + list(map(str, targets()))
-        + ["src/p22/sector/construct.py", "config/sector.json"],
-        "targets": [
-            str(RESULTS / n)
+    return local_task(
+        fetch, ["src/p22/sector/cash_data.py"], targets(), ["sector_fetch"]
+    )
+
+
+def task_sector_clean():
+    """Clean restricted stock/accounting/event data without estimating portfolios."""
+    from p22.sector.clean import build
+    from p22.sector.data import targets, RESULTS
+    from p22.sector.cash_data import targets as cash_targets
+
+    return local_task(
+        build,
+        ["src/p22/sector/clean.py", *targets(), *cash_targets()],
+        [
+            CLEAN / "sector_stock_months.parquet",
+            RESULTS / "cleaning.json",
+            RESULTS / "filter_counts.csv",
+        ],
+        ["sector_cash"],
+    )
+
+
+def task_sector_construct():
+    """Construct annually formed dividend-paying portfolios and cash units."""
+    from p22.sector.annual_portfolios import build
+    from p22.sector.data import RESULTS, cache_dir
+
+    return local_task(
+        build,
+        [
+            "src/p22/sector/annual_portfolios.py",
+            "src/p22/sector/construct.py",
+            CLEAN / "sector_stock_months.parquet",
+            cache_dir() / "accounting.parquet",
+            cache_dir() / "cpi.csv",
+            RESULTS / "cleaning.json",
+        ],
+        [
+            RESULTS / n
             for n in [
                 "monthly.parquet",
                 "annual.csv",
                 "construction.json",
-                "cash_diagnostics.csv",
+                "formations.csv",
             ]
         ],
-        "task_dep": ["sector_fetch"],
-        "verbosity": 2,
-    }
+        ["sector_clean"],
+    )
 
 
 def task_sector_estimate():
@@ -506,7 +551,7 @@ def task_sector():
                 "estimates.csv",
                 "comparison.csv",
                 "construction.json",
-                "cash_diagnostics.csv",
+                "var_sensitivity.csv",
             ]
         ]
         + [
@@ -515,8 +560,16 @@ def task_sector():
             "src/p22/extension_report.py",
             "config/sector.json",
         ],
-        "targets": [str(RESULTS / "index.html"), str(RESULTS / "sources.json")],
-        "task_dep": ["sector_estimate"],
+        "targets": [
+            str(RESULTS / n)
+            for n in [
+                "index.html",
+                "sources.json",
+                "figures/sector_comparison.svg",
+                "figures/sector_comparison.png",
+            ]
+        ],
+        "task_dep": ["sector_estimate", "sector_robustness", "data_quality"],
     }
 
 
@@ -525,3 +578,238 @@ def task_sector_site():
 
     # Always recopy after ChartBook's clean rebuild. Never scheduled in CI/Pages.
     return {"actions": [site], "task_dep": ["site", "sector"], "uptodate": [False]}
+
+
+def local_task(action, dependencies, targets, task_dep=()):
+    """Track shared configuration and portable paths for the submission stages."""
+    return {
+        "actions": [action],
+        "file_dep": list(
+            map(
+                str,
+                [
+                    *COMMON,
+                    "config/sector.json",
+                    "config/data_validation.json",
+                    "src/p22/sector/data.py",
+                    *dependencies,
+                ],
+            )
+        ),
+        "targets": list(map(str, targets)),
+        "task_dep": list(task_dep),
+        "verbosity": 2,
+    }
+
+
+def task_sector_robustness():
+    """Add the two-state VAR forecasting-specification sensitivity."""
+    from p22.sector.robustness import build
+    from p22.sector.data import RESULTS
+
+    return local_task(
+        build,
+        ["src/p22/sector/robustness.py", RESULTS / "annual.csv"],
+        [RESULTS / "var_sensitivity.csv"],
+        ["sector_construct"],
+    )
+
+
+def task_cross_update():
+    """Complete updated cross-sectional Tables 6/7 and Figure 3."""
+    from p22.cross_update import build
+    from p22.sector.data import RESULTS
+
+    targets = [
+        CLEAN / "portfolios_updated.parquet",
+        UPDATE / "cross_source_checks.csv",
+        UPDATE / "cross_summary.json",
+        UPDATE / "figure_data/figure_3.csv",
+        UPDATE / "figures/figure_3.svg",
+        UPDATE / "figures/figure_3.png",
+    ]
+    for folder in [UPDATE, UPDATE / "author_common", UPDATE / "rebuild_common"]:
+        targets += [
+            folder / f"tables/table_{n}.{e}"
+            for n in [6, 7]
+            for e in ["csv", "tex", "html"]
+        ]
+    return local_task(
+        build,
+        [
+            "src/p22/cross_update.py",
+            "src/p22/portfolios.py",
+            "src/p22/output.py",
+            "src/p22/econometrics.py",
+            "src/p22/figures.py",
+            RESULTS / "annual.csv",
+            CLEAN / "portfolios.parquet",
+            UPDATE / "tables/table_4.csv",
+            UPDATE / "tables/table_5.csv",
+        ],
+        targets,
+        ["update", "sector_construct"],
+    )
+
+
+def task_data_quality():
+    """Enforce registered data gates and generate an explanatory table and figure."""
+    from p22.data_quality import build, QUALITY
+    from p22.sector.data import RESULTS
+
+    return local_task(
+        build,
+        [
+            "src/p22/data_quality.py",
+            "src/p22/figures.py",
+            CLEAN / "sector_stock_months.parquet",
+            CLEAN / "portfolios.parquet",
+            CLEAN / "strips.parquet",
+            RESULTS / "construction.json",
+            RESULTS / "filter_counts.csv",
+            RESULTS / "monthly.parquet",
+        ],
+        [
+            QUALITY / n
+            for n in [
+                "checks.csv",
+                "checks.html",
+                "coverage.csv",
+                "cash_reconciliation.csv",
+                "industry_coverage.csv",
+                "summary.json",
+                "figures/data_validation.svg",
+                "figures/data_validation.png",
+            ]
+        ],
+        ["sector_construct", "ingest:portfolios", "ingest:strips"],
+    )
+
+
+def task_final_report():
+    """Generate and compile the single LaTeX submission document."""
+    from p22.submission import report, REPORT
+    from p22.sector.data import RESULTS
+    from p22.data_quality import QUALITY
+
+    dependencies = [
+        "src/p22/submission.py",
+        *table_targets(TABLES),
+        *VALIDATION,
+        QUALITY / "summary.json",
+        QUALITY / "checks.csv",
+        UPDATE / "summary.json",
+        UPDATE / "cross_summary.json",
+        UPDATE / "cross_source_checks.csv",
+        RESULTS / "comparison.csv",
+        RESULTS / "var_sensitivity.csv",
+        RESULTS / "estimates.csv",
+        UPDATE / "comparison.csv",
+        *[UPDATE / f"tables/table_{n}.csv" for n in TABLES],
+        *[
+            UPDATE / f"{kind}/tables/table_{n}.csv"
+            for kind in ["author_common", "rebuild_common"]
+            for n in [6, 7]
+        ],
+        *figure_targets(
+            ["figure_1", "figure_3", "figure_3_author_summary", "validation"]
+        ),
+        QUALITY / "figures/data_validation.png",
+        RESULTS / "figures/sector_comparison.png",
+        UPDATE / "figures/figure_1.png",
+        UPDATE / "figures/figure_3.png",
+        *[DIRECTORY / n for n in ARTIFACTS],
+    ]
+    return local_task(
+        report,
+        dependencies,
+        [
+            REPORT / "report.tex",
+            REPORT / "report.pdf",
+            REPORT / "artifact_manifest.json",
+        ],
+        ["replicate", "cross_update", "sector", "data_quality"],
+    )
+
+
+def task_tour():
+    """Execute the data and analysis tour notebook from cleaned pipeline artifacts."""
+    from p22.submission import notebook, PUBLIC
+    from p22.sector.data import RESULTS
+    from p22.data_quality import QUALITY
+
+    return local_task(
+        notebook,
+        [
+            "src/p22/submission.py",
+            CLEAN / "us_updated.parquet",
+            QUALITY / "checks.csv",
+            UPDATE / "cross_source_checks.csv",
+            RESULTS / "annual.csv",
+            RESULTS / "comparison.csv",
+        ],
+        [PUBLIC / "data_tour.ipynb"],
+        ["cross_update", "data_quality", "sector"],
+    )
+
+
+def task_publication():
+    """Stage only aggregate derived outputs for registered ChartBook assets."""
+    from p22.submission import stage_publication, PUBLIC, REPORT
+    from p22.sector.data import RESULTS
+    from p22.data_quality import QUALITY
+
+    deps = [
+        REPORT / "report.pdf",
+        REPORT / "artifact_manifest.json",
+        PUBLIC / "data_tour.ipynb",
+        RESULTS / "estimates.csv",
+        RESULTS / "annual.csv",
+        RESULTS / "comparison.csv",
+        QUALITY / "coverage.csv",
+        QUALITY / "cash_reconciliation.csv",
+        OUT / "figure_data/figure_1.csv",
+        OUT / "figure_data/figure_3.csv",
+        UPDATE / "figure_data/figure_1.csv",
+        UPDATE / "figure_data/figure_3.csv",
+    ]
+    names = [
+        "payout_history.csv",
+        "baseline_decomposition.csv",
+        "updated_payout_history.csv",
+        "updated_decomposition.csv",
+        "data_checks.csv",
+        "coverage.csv",
+        "cash_reconciliation.csv",
+        "sector_annual.csv",
+        "sector_estimates.csv",
+        "sector_comparison.csv",
+        "portfolio_overlap.csv",
+        "baseline_payout.svg",
+        "baseline_decomposition.svg",
+        "updated_payout.svg",
+        "updated_decomposition.svg",
+        "data_validation.svg",
+        "sector_comparison.svg",
+        "report.pdf",
+        "manifest.json",
+    ]
+    names += [f"{prefix}table_{n}.csv" for prefix in ["", "updated_"] for n in TABLES]
+    return local_task(
+        stage_publication,
+        ["src/p22/submission.py", *deps],
+        [PUBLIC / n for n in names],
+        ["final_report", "tour"],
+    )
+
+
+def task_submission():
+    """Build the full rubric submission; credentials and a TeX installation are required."""
+    return {"actions": None, "task_dep": ["accept", "data_quality", "site"]}
+
+
+def task_publish():
+    """Explicitly publish aggregate outputs; never push the private source repository."""
+    from p22.publish import publish
+
+    return {"actions": [publish], "task_dep": ["submission"]}

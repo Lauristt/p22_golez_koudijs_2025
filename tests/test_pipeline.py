@@ -59,7 +59,7 @@ def test_dependency_graph_and_published_baseline(tmp_path):
 
     def build(*tasks):
         completed = subprocess.run(
-            [sys.executable, "-m", "doit", *tasks],
+            [sys.executable, "-m", "doit", *(tasks or ("replicate",))],
             cwd=tmp_path,
             env=env,
             text=True,
