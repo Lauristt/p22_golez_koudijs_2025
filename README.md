@@ -2,7 +2,7 @@
 
 Replication and update of Golez and Koudijs (2025), *Equity duration and predictability*, Journal of Financial Economics **172**, 104114, plus **Sector ER Tracker**, the consultation-agreed extension confirmed by the team on November 18, 2026. [Paper DOI](https://doi.org/10.1016/j.jfineco.2025.104114).
 
-Team: Yuting Li (Lauris Li; Lauristt), Yiyao Wang (PriscillaWyy), Gary Miao (garymmmjw), and Luke Zhu (1143051639Luke). Each contributor uses their own Git identity.
+Team: Yuting Li (Lauristt), Yiyao Wang (PriscillaWyy), Gary Miao (garymmmjw), and Luke Zhu (1143051639Luke). Each contributor uses their own Git identity.
 
 ## Build the complete submission
 
