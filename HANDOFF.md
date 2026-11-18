@@ -153,3 +153,8 @@ Unresolved scientific limitations: three Table 4 smoothing constants; explorator
 ## November 18, 2026 — independent rubric audit
 
 See `RUBRIC_AUDIT.md`, which supersedes any implication above that existing-workspace build success establishes clean-clone readiness. A fresh clone with copied raw caches and alternate data/output roots fails at `sector_clean` because the sector output directory does not exist when filter_counts.csv is written. The independent reviewer confirmed scientific-validation limitations. Instructor `jmbejara` currently has no private-repo access/invitation, main remains behind the feature branch, and PR #4 has no recorded review. Only the website eyebrow label was removed; no scientific fixes or merge were performed.
+
+
+## November 18 remediation (supersedes the earlier audit status)
+
+Read REMEDIATION.md and SOURCE_SNAPSHOTS.md. The clean-output bug is fixed; an isolated full-submission test now covers it. Source hash verification fails on missing/changed/unexpected inputs. Sector annual dates derive from settings.END_DATE. Report/registry inventory and captions are expanded, and missing portfolio-years have an explicit ledger. The suite passed 64 tests including the licensed-cache build. Baseline acceptance now covers 264 computed cells, with two historical smoothing constants excluded. The postwar smoothing convention discrepancy is disclosed. Exact early stock reconstruction and end-of-day strip equivalence remain scientific limitations, not resolved merely by passing engineering tests. Instructor access, main-branch merge and teammate review are outside the authorized fixes. Preserve the pre-existing Pitch document change.
