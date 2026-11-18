@@ -246,8 +246,6 @@ sources = ["Generated from the registered pipeline artifacts; see report artifac
 
 [notes.methodology]
 path = "docs_src/research/sector_tracker.md"
-[notes.direction_audit]
-path = "docs_src/research/sector_direction_audit.md"
 
 [dataframes.var_sensitivity]
 name = "Two-state VAR sensitivity"
