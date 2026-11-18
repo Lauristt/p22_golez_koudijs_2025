@@ -393,6 +393,8 @@ def task_site():
             "chartbook.toml",
             ROOT / "_output/publication/manifest.json",
             "src/p22/review_site.py",
+            OUT.parent / "sector/index.html",
+            OUT.parent / "sector/industry_reference.csv",
             "src/p22/extension_report.py",
             OUT / "index.html",
             OUT / "provenance/latest.json",
@@ -556,6 +558,7 @@ def task_sector():
         ]
         + [
             str(cache_dir() / "sources.json"),
+            str(cache_dir() / "industry.txt"),
             "src/p22/sector/report.py",
             "src/p22/extension_report.py",
             "config/sector.json",
@@ -564,6 +567,7 @@ def task_sector():
             str(RESULTS / n)
             for n in [
                 "index.html",
+                "industry_reference.csv",
                 "sources.json",
                 "figures/sector_comparison.svg",
                 "figures/sector_comparison.png",
