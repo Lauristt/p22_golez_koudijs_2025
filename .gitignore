@@ -280,3 +280,6 @@ src/z_scratch_pipeline_template.ipynb
 /scripts/probe_*.py
 /scripts/diagnose_*.py
 /src/p22/sector/investigate.py
+
+# Private licensed release bundles (never publish).
+*.snapshot.zip

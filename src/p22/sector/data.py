@@ -100,6 +100,8 @@ def read_cache(path, db, query, params=None):
 
                 if isinstance(frame.loc[frame[col].notna(), col].iloc[0], Decimal):
                     frame[col] = pd.to_numeric(frame[col])
+        # Resolve query tie order deterministically across repeated vendor pulls.
+        frame = frame.sort_values(list(frame.columns), kind="stable", na_position="last").reset_index(drop=True)
         temporary = path.with_suffix(".part.parquet")
         frame.to_parquet(temporary, index=False)
         temporary.replace(path)
@@ -206,6 +208,7 @@ def fetch():
             """
             select gvkey,lpermno,lpermco,linkdt,linkenddt,linktype,linkprim
             from crsp.ccmxpf_linktable where linktype in ('LC','LU') and linkprim in ('P','C')
+            order by gvkey,lpermno,lpermco,linkdt,linkenddt,linktype,linkprim
             """,
         )
     mapping_url = (
