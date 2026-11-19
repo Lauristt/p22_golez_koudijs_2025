@@ -3,7 +3,8 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  check:
+  offline-tests:
+    name: Offline unit tests and registry
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,5 +12,19 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --frozen
-      - run: uv run doit checks site
+      # Fresh checkout has no author or licensed caches. Cache-dependent tests
+      # explicitly skip; independent tests still run during provider outages.
+      - run: uv run pytest -q
       - run: uv run chartbook check --project-dir . --policy chartbook.toml --skip-outputs
+  replication:
+    name: Live-source replication and integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      # A provider outage remains a failed job, never a skipped acceptance gate.
+      - run: uv run doit accept
+      - run: uv run pytest -q tests/test_pipeline.py tests/test_extension_inputs.py

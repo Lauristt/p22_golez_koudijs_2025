@@ -1,3 +1,5 @@
+"""Template interactive notebook in Jupytext format; separate from the executed research tour."""
+
 # ---
 # jupyter:
 #   jupytext:

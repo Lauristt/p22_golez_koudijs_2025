@@ -1,3 +1,5 @@
+"""Template example for plotting simulated data; not used in the research pipeline."""
+
 from pathlib import Path
 
 import numpy as np

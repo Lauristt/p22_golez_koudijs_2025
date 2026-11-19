@@ -201,7 +201,17 @@ def splice_strips(authors, rebuilt, goyal_monthly):
     checks = []
 
     def add(name, passed, detail):
-        checks.append({"check": name, "passed": bool(passed), "detail": detail})
+        checks.append(
+            {
+                "check": name,
+                "passed": None if passed is None else bool(passed),
+                "blocking": passed is not None,
+                "status": "diagnostic"
+                if passed is None
+                else ("pass" if passed else "fail"),
+                "detail": detail,
+            }
+        )
 
     a = authors.assign(ym=authors.Date.dt.to_period("M").astype(str))
     m = a.merge(rebuilt, on="ym", how="left")
@@ -217,7 +227,7 @@ def splice_strips(authors, rebuilt, goyal_monthly):
     both = m[["Div_strip_ret", "strip_ret"]].dropna().iloc[1:]
     add(
         "Rebuilt strip return correlation with the authors' (reported only)",
-        True,
+        None,
         f"{len(both)} months; correlation "
         f"{np.corrcoef(both.Div_strip_ret, both.strip_ret)[0, 1]:.3f}",
     )
@@ -250,7 +260,13 @@ def splice_strips(authors, rebuilt, goyal_monthly):
         len(new) > 0 and new[["p12", "p18", "infl", "div_m"]].notna().all().all(),
         f"{len(new)} months, {new.ym.min()} to {new.ym.max()}",
     )
-    if not all(c["passed"] for c in checks):
+    periods = pd.PeriodIndex(new.ym, freq="M").astype("int64")
+    add(
+        "Post-paper monthly outcomes are contiguous",
+        bool(len(periods) and np.all(np.diff(periods) == 1)),
+        "Missing months must not be compressed into consecutive monthly observations.",
+    )
+    if not all(c["passed"] for c in checks if c["blocking"]):
         return None, checks
 
     cpi = a.CPI.iloc[-1] * np.cumprod(1 + new.infl.to_numpy())

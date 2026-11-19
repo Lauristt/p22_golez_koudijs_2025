@@ -3,7 +3,6 @@
 import json
 import platform
 import subprocess
-from datetime import datetime, timezone
 from html import escape
 
 import numpy as np
@@ -27,7 +26,7 @@ def validate():
             for j, col in enumerate(actual.columns):
                 value = float(actual.iloc[i, j])
                 ref = float(expected[i, j])
-                constant = number == "4" and i == 9
+                constant = number == "4" and i == 9 and j > 0
                 tolerance = (
                     0
                     if number == "6" and i in [1, 2]
@@ -53,12 +52,14 @@ def validate():
                         "tolerance": tolerance,
                         "within_tolerance": passed,
                         "independent": not constant,
-                        "status": "source constant, not recomputed"
-                        if constant
-                        else (
-                            "not applicable"
-                            if both_nan
-                            else ("within rounding" if passed else "difference")
+                        "status": (
+                            "source constant, not recomputed"
+                            if constant
+                            else (
+                                "not applicable"
+                                if both_nan
+                                else ("within rounding" if passed else "difference")
+                            )
                         ),
                     }
                 )
@@ -207,7 +208,7 @@ def plot_validation(counts):
     fig.text(
         0.14,
         0.035,
-        "Tolerance: 0.0051 for two-decimal values; exact integer counts.\nTable 4’s three hard-coded smoothing values are excluded.",
+        "Tolerance: 0.0051 for two-decimal values; exact integer counts.\nTable 4’s two supplied historical smoothing values are excluded.",
         fontsize=8,
         color="#5E6462",
     )
@@ -218,7 +219,7 @@ def provenance():
     """Record file hashes for each completed build without modifying upstream sources."""
     expected = json.loads((ROOT / "config/authors_package.json").read_text())["files"]
     inputs = {
-        str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p): sha256(p)
+        "authors/original/" + p.name: sha256(p)
         for p in sorted(RAW.iterdir())
         if p.is_file()
     }
@@ -228,7 +229,7 @@ def provenance():
             ROOT / "dodo.py",
             ROOT / "pyproject.toml",
             ROOT / "uv.lock",
-            *sorted((ROOT / "src/p22").glob("*.py")),
+            *sorted((ROOT / "src/p22").rglob("*.py")),
             *sorted((ROOT / "config").glob("*.json")),
         ]
     }
@@ -240,20 +241,19 @@ def provenance():
     outputs = {
         str(p.relative_to(OUT)): sha256(p)
         for p in sorted(OUT.rglob("*"))
-        if p.is_file() and "provenance" not in p.parts
+        if p.is_file()
+        and p.relative_to(OUT).parts[0]
+        in {"tables", "figures", "figure_data", "validation", "extension", "index.html"}
     }
-    stamp = datetime.now(timezone.utc).isoformat()
+    stamp = subprocess.check_output(
+        ["git", "show", "-s", "--format=%cI", "HEAD"], cwd=ROOT, text=True
+    ).strip()
     record = {
         "built_at_utc": stamp,
         "python": platform.python_version(),
         "git_commit": subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
         ).strip(),
-        "git_dirty": bool(
-            subprocess.check_output(
-                ["git", "status", "--porcelain"], cwd=ROOT, text=True
-            ).strip()
-        ),
         "settings": settings(),
         "source_doi": "10.17632/fp6fryn7h3.1",
         "input_hashes": inputs,
@@ -274,7 +274,7 @@ def report():
         + "</style></head><body>",
         "<h1>Equity duration and predictability</h1><p>Local Python translation of the assigned empirical exhibits. Author data: Mendeley v1, DOI 10.17632/fp6fryn7h3.1. Prepared for Lauris Li.</p>",
         "<p><strong>Scope:</strong> Tables 1, 2, 4, 5, 6, 7 and Figures 1, 3. Original 2022 sample; no recent-data update or raw-stock portfolio reconstruction is claimed.</p>",
-        "<p><strong>Known source limitations:</strong> Table 4’s three smoothing values are constants from MATLAB, not independent estimates. Figure 3 below is recomputed from current tables; the separate author-summary version uses the supplied frozen workbook. Figure 1 uses correct calendar endpoints rather than the MATLAB tick offset.</p>",
+        "<p><strong>Known source limitations:</strong> Two historical Table 4 smoothing values remain supplied; postwar nominal smoothing is now calculated, with a real-growth sensitivity recorded. Figure 3 below is recomputed from current tables; the separate author-summary version uses the supplied frozen workbook. Figure 1 uses correct calendar endpoints rather than the MATLAB tick offset.</p>",
         "<nav>"
         + " · ".join(f'<a href="#table{n}">Table {n}</a>' for n in TABLE_INFO)
         + ' · <a href="#figures">Figures</a> · <a href="#validation">Validation</a></nav>',

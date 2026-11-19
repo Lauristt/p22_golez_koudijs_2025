@@ -17,7 +17,7 @@ TABLE_INFO = {
     ),
     4: (
         "Historical market: summary statistics",
-        "Real annual series. Payout coverage is incomplete before 1945. Smoothing* is copied from constants in the authors’ script, whose separate estimation file is not supplied; it is NOT independently recomputed.",
+        "Real annual series. Payout coverage is incomplete before 1945. Smoothing*: the postwar nominal-growth ratio is calculated, with real-growth sensitivity in diagnostics. The two historical values remain supplied constants because early earnings and the separate estimation file are missing.",
     ),
     5: (
         "Historical market: predictability",
@@ -25,7 +25,7 @@ TABLE_INFO = {
     ),
     6: (
         "Payout portfolios: summary statistics",
-        "1945–2022 author-provided portfolios; 77 annual outcomes. Ten-year trailing payout; value-weighting and stock selection were performed upstream by the authors. This pipeline does not reconstruct the raw CRSP/Compustat stock panel.",
+        "1945–2022 author-provided portfolios; 77 annual outcomes. Ten-year trailing payout; value-weighting and stock selection were performed upstream by the authors. The baseline uses these prepared portfolios; the separately labelled update reconstructs the stock panel.",
     ),
     7: (
         "Payout portfolios: predictability",
