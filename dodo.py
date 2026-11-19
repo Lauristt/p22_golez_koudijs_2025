@@ -396,6 +396,7 @@ def task_site():
             "dodo.py",
             "README.md",
             "chartbook.toml",
+            "docs_src/sector_methodology.md",
             ROOT / "_output/publication/manifest.json",
             "src/p22/review_site.py",
             OUT.parent / "sector/index.html",
