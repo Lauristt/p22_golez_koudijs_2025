@@ -4,6 +4,8 @@ Replication and update of Golez and Koudijs (2025), *Equity duration and predict
 
 Team: Yuting Li (Lauristt), Yiyao Wang (PriscillaWyy), Gary Miao (garymmmjw), and Luke Zhu (1143051639Luke). Each contributor uses their own Git identity.
 
+**[View the published ChartBook website](https://lauristt.github.io/p22-equity-duration-site/index.html)** — replication results, Sector ER Tracker, data documentation, and the generated report.
+
 ## Build the complete submission
 
 Requires Git, [uv](https://docs.astral.sh/uv/), Python 3.12, and a TeX distribution providing `pdflatex` and standard packages (`booktabs`, `longtable`, `pdflscape`, `lmodern`, `hyperref`). TeX Live works on Linux/Windows; MacTeX works on macOS. Fresh retrieval needs your own WRDS access to CRSP, Compustat, CCM and OptionMetrics. Exact replay needs authorized access to the reviewed private snapshot described below. No credentials or licensed input files are shipped.
@@ -11,8 +13,6 @@ Requires Git, [uv](https://docs.astral.sh/uv/), Python 3.12, and a TeX distribut
 ```sh
 git clone git@github.com:Lauristt/p22_golez_koudijs_2025.git
 cd p22_golez_koudijs_2025
-# While this work is under review:
-git switch feature/sector-er-tracker
 uv sync --frozen
 cp .env.example .env
 # For exact release replay, obtain the reviewed snapshot through an approved
@@ -75,6 +75,6 @@ Retain `.cruft.json`, which records initialization with `cruft create https://gi
 
 ## Publication and collaboration
 
-The source repository remains private. The generated site is published separately at https://lauristt.github.io/p22-equity-duration-site/ from the public `Lauristt/p22-equity-duration-site` repository. After building and inspecting locally, run `uv run doit publish` with Git/gh authentication to update only its `gh-pages` branch. No WRDS credentials are needed in GitHub Actions, and no raw caches are uploaded. Publication is explicit, never part of an ordinary build. Substantive source changes remain on the feature branch and require teammate review; the graded main-branch snapshot must be merged by the team before its deadline. Do not rewrite shared history or overwrite a teammate's Git identity.
+The source repository remains private. The generated site is published separately as the [Equity Duration ChartBook](https://lauristt.github.io/p22-equity-duration-site/index.html) from the public `Lauristt/p22-equity-duration-site` repository. After building and inspecting locally, run `uv run doit publish` with Git/gh authentication to update only its `gh-pages` branch. No WRDS credentials are needed in GitHub Actions, and no raw caches are uploaded. Publication is explicit, never part of an ordinary build. The implementation from PR #4 has been merged into `main`, which is the default branch for the build instructions above. Future substantive changes should use separate branches and teammate-reviewed pull requests; the rubric grades the `main` snapshot at the submission cutoff. Do not rewrite shared history or overwrite a teammate's Git identity.
 
 [Sector methodology](docs_src/sector_methodology.md)
