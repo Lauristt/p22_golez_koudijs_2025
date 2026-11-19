@@ -42,7 +42,7 @@ The former PayoutForecast proposal remains an explicitly labeled historical sens
 
 An equity researcher can use it to assess whether payout-related valuation decomposition differences persist within industries and whether those comparisons survive uncertainty and specification changes. ER is a contribution to variation in log dividend-price ratios; it is **not** a return forecast, R-squared, Treasury-duration estimate or trading recommendation. A null result or wide interval is an informative product output.
 
-The primary universe requires positive dividends in all ten preceding calendar years and ten available fiscal observations, plus usable earnings and time-valid CCM links. Negative cumulative earners are excluded. The broad nonpayer prototype and its controlled direction audit are documented separately; the original reversed ordering was not an exact replication of the paper's selection rules.
+The primary universe requires positive dividends in all ten preceding calendar years and ten available fiscal observations, plus usable earnings and time-valid CCM links. Negative cumulative earners are excluded.
 
 Cash dividends use ex-date amounts and cumulative share factors to adjust for splits. Monthly portfolio units withdraw cash, and annual returns include those withdrawals. Stock weights drift between January formations; terminal delisting proceeds are reinvested pro rata in survivors. Industry sleeves are recombined with identical equal weights each month. Historical accounts are revised; these results are retrospective, not point-in-time.
 
@@ -72,4 +72,4 @@ Retain `.cruft.json`, which records initialization with `cruft create https://gi
 
 The source repository remains private. The generated site is published separately at https://lauristt.github.io/p22-equity-duration-site/ from the public `Lauristt/p22-equity-duration-site` repository. After building and inspecting locally, run `uv run doit publish` with Git/gh authentication to update only its `gh-pages` branch. No WRDS credentials are needed in GitHub Actions, and no raw caches are uploaded. Publication is explicit, never part of an ordinary build. Substantive source changes remain on the feature branch and require teammate review; the graded main-branch snapshot must be merged by the team before its deadline. Do not rewrite shared history or overwrite a teammate's Git identity.
 
-[Sector methodology](docs_src/research/sector_tracker.md) · [Rubric status](docs_src/research/rubric_status.md)
+[Sector methodology](docs_src/sector_methodology.md)

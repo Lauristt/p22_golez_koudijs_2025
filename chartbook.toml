@@ -245,7 +245,7 @@ docs = "Single generated document containing the project's displayed results tab
 sources = ["Generated from the registered pipeline artifacts; see report artifact_manifest.json."]
 
 [notes.methodology]
-path = "docs_src/research/sector_tracker.md"
+path = "docs_src/sector_methodology.md"
 
 [dataframes.var_sensitivity]
 name = "Two-state VAR sensitivity"

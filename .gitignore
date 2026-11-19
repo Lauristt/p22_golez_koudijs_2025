@@ -263,3 +263,20 @@ src/z_scratch_pipeline_template.ipynb
 /paper breakdown/
 /src/build_study_materials.py
 /src/test_study_materials.py
+
+# Deprecated planning and investigation material stays local only.
+/Pitch/
+/HANDOFF.md
+/RUBRIC_AUDIT.md
+/REMEDIATION.md
+/docs_src/research/
+/reports/*INVESTIGATION*.md
+/reports/*AUDIT*.md
+/reports/*PROBE*.md
+/reports/*PROBES*.md
+/reports/*LOCAL.md
+/reports/PORTFOLIO_SUMMARY_COMPARISON.md
+/scripts/investigate_*.py
+/scripts/probe_*.py
+/scripts/diagnose_*.py
+/src/p22/sector/investigate.py
