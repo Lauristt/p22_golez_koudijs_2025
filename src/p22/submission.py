@@ -202,7 +202,7 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
         )
     )
     parts.append(
-        "\n\\subsection{Agreed extension}\nSector ER Tracker was confirmed as the consultation-agreed extension by the team on November 18, 2026. It compares payout groups within industries, equal industry weights across sides, and market-wide sorts on common years. Annual stock formation uses established dividend payers and lagged accounting. Historical revisions make the exercise pseudo-real-time.\n"
+        "\n\\subsection{Agreed extension}\nSector ER Tracker was confirmed as the consultation-agreed extension by the team on November 18, 2026. It compares payout groups within industries, equal industry weights across sides, and market-wide sorts on common years. Annual stock formation uses established dividend payers and lagged accounting. The exercise uses revised accounts and is retrospective, not point-in-time.\n"
     )
     for _, r in comparison.iterrows():
         parts.append(

@@ -145,6 +145,6 @@ def build():
             high_ER=high,
             direction_holds=bool(low > high),
             joint_figure_slope=float(fit.beta[1]),
-            limitations="Shorter available stock-history sample; conservative accounting lag and negative-earnings exclusion. Overlap discrepancies are reported, not accepted as exact stock-level replication.",
+            limitations="Shorter available stock-history sample; revised accounting and negative-earnings exclusion. Overlap discrepancies are reported, not accepted as exact stock-level replication.",
         ),
     )

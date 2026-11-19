@@ -49,8 +49,8 @@ def accounting_features(frame, cfg):
     return f, int(duplicates.sum())
 
 
-def attach_accounting(stocks, accounts, links):
-    """Join links at each formation date, reject ambiguous links, then as-of accounts."""
+def attach_accounting(stocks, accounts, links, timing="reporting_availability"):
+    """Join date-valid links, then select accounts using the requested timing rule."""
     s = stocks.copy()
     s["formation_date"] = s.date - pd.offsets.MonthEnd(1)
     l = links.copy()
@@ -73,6 +73,20 @@ def attach_accounting(stocks, accounts, links):
     available = accounts[
         ["gvkey", "available_date", "datadate", "ni_sum", "dvc_sum", "payout"]
     ].copy()
+    if timing == "prior_calendar_year":
+        # Retrospective annual formation: keep publication dates as provenance,
+        # but select the last fiscal close in the prior calendar year.
+        available["_account_year"] = available.datadate.dt.year
+        available = available.sort_values("datadate").drop_duplicates(
+            ["gvkey", "_account_year"], keep="last"
+        )
+        s["_account_year"] = s.date.dt.year - 1
+        linked = s.merge(
+            available, on=["gvkey", "_account_year"], how="left", validate="many_to_one"
+        ).drop(columns="_account_year")
+        return linked, ambiguous_n
+    if timing != "reporting_availability":
+        raise ValueError(f"Unknown accounting timing: {timing}")
     # Multiple accounting periods released on the same date: use latest fiscal period.
     available = available.sort_values(["datadate"]).drop_duplicates(
         ["gvkey", "available_date"], keep="last"
@@ -166,7 +180,10 @@ def build():
         lambda x: x.gt(0).rolling(10, min_periods=10).sum()
     )
     s, ambiguous = attach_accounting(
-        s, accounts, pd.read_parquet(base / "links.parquet")
+        s,
+        accounts,
+        pd.read_parquet(base / "links.parquet"),
+        timing=cfg["accounting_timing"],
     )
     s = s.merge(
         accounts[["gvkey", "datadate", "positive_dividend_years"]],
@@ -244,6 +261,7 @@ def build():
         "retained_stock_months": len(s),
         "ambiguous_link_stock_months": ambiguous,
         "duplicate_issuer_fiscal_rows_excluded": duplicates,
+        "accounting_timing": cfg["accounting_timing"],
         "delisting_months_retained": int(
             (s.mthdelflg.notna() & s.mthdelflg.ne("N")).sum()
         ),
