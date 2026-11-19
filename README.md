@@ -44,7 +44,7 @@ An equity researcher can use it to assess whether payout-related valuation decom
 
 The primary universe requires positive dividends in all ten preceding calendar years and ten available fiscal observations, plus usable earnings and time-valid CCM links. Negative cumulative earners are excluded. The broad nonpayer prototype and its controlled direction audit are documented separately; the original reversed ordering was not an exact replication of the paper's selection rules.
 
-Cash dividends use ex-date amounts and cumulative share factors to adjust for splits. Monthly portfolio units withdraw cash, and annual returns include those withdrawals. Stock weights drift between January formations; terminal delisting proceeds are reinvested pro rata in survivors. Industry sleeves are recombined with identical equal weights each month. Accounts become usable at the latest of fiscal date plus six months, preliminary date, and final date; records older than two years are not carried forward. Historical revisions remain, so this is pseudo-real-time.
+Cash dividends use ex-date amounts and cumulative share factors to adjust for splits. Monthly portfolio units withdraw cash, and annual returns include those withdrawals. Stock weights drift between January formations; terminal delisting proceeds are reinvested pro rata in survivors. Industry sleeves are recombined with identical equal weights each month. Historical accounts are revised; these results are retrospective, not point-in-time.
 
 ## Validation and scientific limitations
 

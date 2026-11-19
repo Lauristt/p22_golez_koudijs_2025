@@ -22,5 +22,6 @@
   "stock_formation": "annual January; terminal proceeds reinvested pro rata",
   "industry_sleeve_weights": "equal each month on both sides",
   "payer_screen": "positive dividends in all ten preceding calendar years and ten available fiscal years",
-  "uncertainty": "stationary bootstrap of joint annual pairs; gaps force block restarts"
+  "uncertainty": "stationary bootstrap of joint annual pairs; gaps force block restarts",
+  "accounting_timing": "prior_calendar_year"
 }

@@ -124,8 +124,7 @@ lagged historical SIC. Delisting months remain in the panel. First observations 
 <li>Issuer payout is the ratio of ten consecutive fiscal years of common dividends to net income.
 Missing windows and nonpositive cumulative earnings are excluded from sorts; firms must have positive dividends in all ten prior calendar years and ten available fiscal observations.
 Issuer accounting is counted once; linked share classes use the largest class's lagged industry.</li>
-<li>Accounting availability uses the latest of fiscal date plus six months, preliminary date and final date.
-Historical revisions remain: this is pseudo-real-time, not point-in-time. Accounts older than two years are excluded.</li>
+<li>Historical accounts are revised; these results are retrospective, not point-in-time.</li>
 <li>A price-only portfolio unit pays split-adjusted cash per beginning-of-month portfolio unit, then grows by the ex-distribution return.
 Annual return includes the year's withdrawn cash dividends; CPI deflates year-end levels.
 Invalid months break the unit history. Zero distributions are not replaced by epsilon.</li>

@@ -268,3 +268,36 @@ def test_stationary_bootstrap_includes_short_calendar_runs():
     position = np.where(years == 2000)[0][0]
     after = index[:, 1:][index[:, :-1] == position]
     assert len(set(after)) > 5
+
+
+def test_prior_calendar_year_selection_uses_latest_close_not_release_date():
+    """Annual diagnostic selection ignores release lag but never uses current closes."""
+    stocks = pd.DataFrame(
+        {
+            "permno": [1, 1, 1],
+            "date": pd.to_datetime(["2020-01-31", "2020-08-31", "2022-01-31"]),
+        }
+    )
+    accounts = pd.DataFrame(
+        {
+            "gvkey": ["a"] * 3,
+            "datadate": pd.to_datetime(["2019-03-31", "2019-09-30", "2020-06-30"]),
+            "available_date": pd.to_datetime(
+                ["2020-03-31", "2020-05-31", "2021-01-31"]
+            ),
+            "ni_sum": [10.0, 10.0, 10.0],
+            "dvc_sum": [1.0, 2.0, 3.0],
+            "payout": [0.1, 0.2, 0.3],
+        }
+    )
+    links = pd.DataFrame(
+        {"gvkey": ["a"], "lpermno": [1], "linkdt": ["2000-01-01"], "linkenddt": [None]}
+    )
+    got, _ = attach_accounting(stocks, accounts, links, timing="prior_calendar_year")
+    assert got.payout.iloc[:2].tolist() == [0.2, 0.2]
+    assert got.datadate.iloc[0] == pd.Timestamp("2019-09-30")
+    assert got.available_date.iloc[0] > got.formation_date.iloc[0]
+    assert pd.isna(got.payout.iloc[2])  # no carry-forward from 2020 into 2022
+    accounts.loc[1, "payout"] = np.nan
+    got, _ = attach_accounting(stocks, accounts, links, timing="prior_calendar_year")
+    assert got.payout.iloc[:2].isna().all()  # don't fall back to an older valid score

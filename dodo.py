@@ -480,7 +480,7 @@ def task_sector_clean():
 
     return local_task(
         build,
-        ["src/p22/sector/clean.py", *targets(), *cash_targets()],
+        ["src/p22/sector/clean.py", "config/sector.json", *targets(), *cash_targets()],
         [
             CLEAN / "sector_stock_months.parquet",
             RESULTS / "cleaning.json",
