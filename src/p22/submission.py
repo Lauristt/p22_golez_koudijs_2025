@@ -1,6 +1,7 @@
 """Generate a single LaTeX report, executed data-tour notebook and publication staging."""
 
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -12,6 +13,54 @@ from .sector.data import RESULTS
 
 REPORT = OUT.parent / "report"
 PUBLIC = ROOT / "_output/publication"
+
+
+def interval_interpretation(lower, upper):
+    """Describe the interval sign without presuming a scientific ordering."""
+    if not (math.isfinite(lower) and math.isfinite(upper)) or lower > upper:
+        return "A valid interval is unavailable; no uncertainty-based payout ordering is reported."
+    if lower <= 0 <= upper:
+        return "The interval includes zero, so this sample does not establish a payout ordering within industries."
+    direction = "higher" if lower > 0 else "lower"
+    return f"The interval excludes zero: low-payout ER is {direction} than high-payout ER under this specification. This conditional comparison does not establish causation or robustness to model choice."
+
+
+def forecast_interpretation(metrics):
+    """Compare realized forecast RMSE without treating point estimates as inference."""
+    indexed = metrics.set_index("model").rmse_log_pp
+    names = ["Payout interaction", "Dividend yield", "Historical mean"]
+    if not all(
+        name in indexed and math.isfinite(indexed[name]) and indexed[name] >= 0
+        for name in names
+    ):
+        return "Comparable forecast RMSE values are unavailable; no forecast ranking is reported."
+    value = indexed["Payout interaction"]
+    comparisons = []
+    for name in names[1:]:
+        benchmark = indexed[name]
+        relation = (
+            "lower than"
+            if value < benchmark
+            else "higher than"
+            if value > benchmark
+            else "equal to"
+        )
+        comparisons.append(f"{relation} {name.lower()}")
+    return (
+        "The interaction RMSE is "
+        + " and ".join(comparisons)
+        + ". These are sample performance comparisons, not evidence of statistically established forecasting improvement."
+    )
+
+
+def forecast_caption(metrics):
+    """Generate both numerical ranking and qualified interpretation from current metrics."""
+    interpretation = forecast_interpretation(metrics)
+    if "unavailable" in interpretation:
+        return interpretation
+    best = metrics.loc[metrics.rmse_log_pp.idxmin()]
+    interaction = metrics[metrics.model == "Payout interaction"].iloc[0]
+    return f"A lowest-RMSE model is {best.model} ({best.rmse_log_pp:.2f} log percentage points); the payout-interaction RMSE is {interaction.rmse_log_pp:.2f}. {interpretation}"
 
 
 # Every retained publication chart and its aggregate input has an explicit registry entry.
@@ -232,7 +281,9 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
         if path.name == "published_comparison.csv":
             f = f.drop(columns=["status"])
             f["tolerance"] = f["tolerance"].map(lambda x: f"{x:.4g}")
-            f["difference"] = f["difference"].map(lambda x: f"{x:.3g}" if pd.notna(x) else "—")
+            f["difference"] = f["difference"].map(
+                lambda x: f"{x:.3g}" if pd.notna(x) else "—"
+            )
         if path.name == "annual_coverage.csv":
             f = (
                 f.groupby(["portfolio", "reason"])
@@ -325,7 +376,7 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
             caption = quality["caption"]
         elif "sector" in path.parts:
             row = comparison[comparison.industry_id == 0].iloc[0]
-            caption = f"Industry-neutral low-minus-high ER is {row.low_minus_high_ER:.3f}, with interval [{row.lower:.3f}, {row.upper:.3f}]. The interval spans zero, so this sample does not establish a payout ordering within industries."
+            caption = f"Industry-neutral low-minus-high ER is {row.low_minus_high_ER:.3f}, with interval [{row.lower:.3f}, {row.upper:.3f}]. {interval_interpretation(row.lower, row.upper)}"
         elif path.stem in ["figure_3", "figure_3_author_summary"]:
             folder = path.parent.parent
             points = pd.read_csv(folder / "figure_data" / f"{path.stem}.csv")
@@ -342,9 +393,7 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
                 checks = pd.read_csv(OUT / "extension/validation.csv")
                 caption = f"{int(checks.passed.sum())} of {len(checks)} legacy forecast input/timing checks pass. This supports alignment of inputs, not the forecasting value of payout."
             else:
-                best = metrics.loc[metrics.rmse_log_pp.idxmin()]
-                interaction = metrics[metrics.model == "Payout interaction"].iloc[0]
-                caption = f"The {best.model} has the lowest out-of-sample RMSE ({best.rmse_log_pp:.2f} log percentage points); the payout-interaction RMSE is {interaction.rmse_log_pp:.2f}. This legacy exercise does not establish a forecasting improvement from the interaction."
+                caption = forecast_caption(metrics)
         else:
             counts = pd.read_csv(OUT / "validation/summary.csv")
             caption = f"{int(counts.within_tolerance.sum())} independently computed numeric cells meet the published-value tolerance; {int(counts.source_constants.sum())} supplied historical constants remain excluded. Passing the computed cells is not a complete-replication claim."

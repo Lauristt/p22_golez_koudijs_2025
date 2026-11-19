@@ -34,17 +34,13 @@ def test_full_submission_with_fresh_output_and_relocated_data(tmp_path):
         ".cruft.json",
     ]:
         shutil.copy2(ROOT / name, tmp_path / name)
+    # Exercise the documented, hash-verified release restore route, not ad hoc copies.
+    from p22.snapshot_bundle import export_bundle, restore_bundle
+
+    archive = tmp_path / "reviewed-snapshot.zip"
+    export_bundle(archive)
     raw = tmp_path / "input_cache"
-    for name in LOCK:
-        target = raw / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(DATA / name, target)
-    # Source query/vintage metadata are not raw numerical inputs but are required
-    # to resume the reviewed caches without opening a new authenticated session.
-    for path in (DATA / "sector").rglob("*.json"):
-        target = raw / path.relative_to(DATA)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, target)
+    restore_bundle(archive, raw)
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     subprocess.run(
         [

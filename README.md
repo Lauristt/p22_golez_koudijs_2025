@@ -6,7 +6,7 @@ Team: Yuting Li (Lauristt), Yiyao Wang (PriscillaWyy), Gary Miao (garymmmjw), an
 
 ## Build the complete submission
 
-Requires Git, [uv](https://docs.astral.sh/uv/), Python 3.12, and a TeX distribution providing `pdflatex` and standard packages (`booktabs`, `longtable`, `pdflscape`, `lmodern`, `hyperref`). TeX Live works on Linux/Windows; MacTeX works on macOS. The full build needs your own WRDS access to CRSP, Compustat, CCM and OptionMetrics. No credentials or licensed input files are shipped.
+Requires Git, [uv](https://docs.astral.sh/uv/), Python 3.12, and a TeX distribution providing `pdflatex` and standard packages (`booktabs`, `longtable`, `pdflscape`, `lmodern`, `hyperref`). TeX Live works on Linux/Windows; MacTeX works on macOS. Fresh retrieval needs your own WRDS access to CRSP, Compustat, CCM and OptionMetrics. Exact replay needs authorized access to the reviewed private snapshot described below. No credentials or licensed input files are shipped.
 
 ```sh
 git clone git@github.com:Lauristt/p22_golez_koudijs_2025.git
@@ -15,7 +15,10 @@ cd p22_golez_koudijs_2025
 git switch feature/sector-er-tracker
 uv sync --frozen
 cp .env.example .env
-# Edit WRDS_USERNAME in .env and configure your own WRDS ~/.pgpass.
+# For exact release replay, obtain the reviewed snapshot through an approved
+# institutional channel, then restore into a NEW directory:
+uv run python src/snapshot_bundle.py restore /path/to/release.snapshot.zip --data-dir ./release_data
+# Set DATA_DIR=release_data in .env. No WRDS connection is needed for replay.
 uv run doit
 uv run doit checks
 uv run python src/serve_review.py
@@ -24,6 +27,8 @@ uv run python src/serve_review.py
 Open <http://127.0.0.1:8000/> for ChartBook, `/sector/` for the agreed extension, and `/report/report.pdf` for the complete generated report. Nothing depends on the original author's local filesystem. For pip users: create a Python 3.12 virtual environment, install `requirements.txt`, and run `doit`.
 
 The default `doit` target is `submission`: fetch → clean → replicate/update/extend → enforce validation → generate LaTeX/PDF and execute the notebook → stage aggregate publication outputs → build ChartBook. A repeat run skips unchanged analytical tasks; source-integrity and acceptance gates still run. `uv run doit site` builds the same full review site. With no WRDS access, `uv run doit replicate checks` runs the public original-sample replication and tests, but is **not** the complete submission. CI runs independent offline tests and registry checks in one job, and live-source replication/acceptance plus integration tests in another. A source outage fails the replication job while allowing the offline tests to report their results.
+
+For fresh retrieval instead of exact replay, set WRDS_USERNAME in `.env`, configure your WRDS `~/.pgpass`, and follow the explicit refresh procedure in [Source snapshots](SOURCE_SNAPSHOTS.md). Do not expect a newly revised vendor extract to match a historical release.
 
 Raw downloads are cached and resumed; an initial full WRDS build can take time. The author-package downloader retries transient HTTP/network errors up to four attempts and validates all required member hashes before accepting an archive. If Mendeley remains unavailable, replication stops explicitly; run `uv run pytest -q` to check independent code using the inputs available locally. Do not bypass source hashes or loosen tolerances to work around an outage. A missing subscription or failed validation stops the dependent work rather than substituting data. The PDF build stops with an installation instruction if `pdflatex` is absent.
 
