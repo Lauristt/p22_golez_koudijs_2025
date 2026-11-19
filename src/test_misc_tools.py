@@ -1,3 +1,5 @@
+"""Tests for the template date and weighted-statistic utilities."""
+
 import pandas as pd
 
 from misc_tools import (

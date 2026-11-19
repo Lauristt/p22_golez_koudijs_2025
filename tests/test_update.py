@@ -133,7 +133,8 @@ def test_strip_splice_appends_rebuilt_months_after_authors():
 
     authors, rebuilt, goyal = strip_inputs()
     out, checks = splice_strips(authors, rebuilt, goyal)
-    assert all(c["passed"] for c in checks)
+    assert all(c["passed"] for c in checks if c["blocking"])
+    assert any(c["status"] == "diagnostic" and c["passed"] is None for c in checks)
     assert len(out) == 36 and (out.Source == "OptionMetrics/CRSP").sum() == 6
     # Trailing dividends continue across the splice.
     assert out.Div_a.iloc[-1] == pytest.approx(out.Div_m.iloc[-12:].sum())

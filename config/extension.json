@@ -1,0 +1,11 @@
+{
+  "train_start": 1946,
+  "evaluation_start": 1981,
+  "evaluation_end": 2022,
+  "payout_window": 10,
+  "payout_lag": 1,
+  "bootstrap_block_years": 5,
+  "bootstrap_draws": 2000,
+  "bootstrap_seed": 2026,
+  "interval_level": 0.95
+}

@@ -70,14 +70,14 @@ def strip_tables():
         rebuilt[["ym", "p18", "strip_ret"]], on="ym", how="left"
     )
     # Same market data as the paper; only the strip price and return are rebuilt.
-    frame["Div_strip_18m"] = frame.p18.interpolate(limit_direction="both")
-    frame["Div_strip_ret"] = frame.strip_ret.fillna(0.0)
+    frame["Div_strip_18m"] = frame.p18
+    frame["Div_strip_ret"] = frame.strip_ret
     strips.calculate(
         frame[authors.columns],
         STRIP_REBUILD_OUT,
         "Validation: paper sample with strip prices and returns rebuilt from "
         f"OptionMetrics; {int(frame.p18.isna().sum())} missing 18-month prices "
-        "interpolated.",
+        "retained as missing; only complete calendar windows enter the estimates. Missing returns are not replaced with zero.",
     )
 
 

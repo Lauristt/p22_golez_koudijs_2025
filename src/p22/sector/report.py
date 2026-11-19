@@ -1,0 +1,229 @@
+"""Aggregate review, with explicit measurement limitations and downloadable evidence."""
+
+import json
+import re
+import shutil
+import pandas as pd
+from ..common import ROOT, sha256, write_json
+from ..extension_report import page, table as base_table
+from .data import RESULTS, cache_dir, config
+
+
+def industry_reference():
+    """Read the official code, name and description from the cached French definitions."""
+    rows = []
+    for line in (cache_dir() / "industry.txt").read_text().splitlines():
+        match = re.match(r"\s*(\d{1,2})\s+(\w+)\s+(.+)", line)
+        if match:
+            description = match[3].strip()
+            rows.append(
+                {
+                    "industry_id": int(match[1]),
+                    "industry_code": match[2],
+                    "industry_name": description.split(" -- ")[0],
+                    "definition": description,
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def table(frame):
+    display = frame.copy()
+    if "industry_name" in display and "industry_code" not in display:
+        reference = industry_reference().set_index("industry_code")
+        position = display.columns.get_loc("industry_name")
+        display.insert(
+            position,
+            "industry_code",
+            display.industry_name.where(
+                display.industry_name.isin(reference.index), "—"
+            ),
+        )
+        display["industry_name"] = display.industry_name.replace(
+            reference.industry_name.to_dict()
+        )
+    for col in [
+        "window_start",
+        "window_end",
+        "start",
+        "end",
+        "first_year",
+        "last_year",
+    ]:
+        if col in display:
+            display[col] = display[col].map(
+                lambda v: str(int(v)) if pd.notna(v) else "—"
+            )
+    display = display.rename(columns=lambda c: c.replace("_", " "))
+    return base_table(display)
+
+
+def build():
+    cfg = config()
+    est = pd.read_csv(RESULTS / "estimates.csv", dtype={"window": str})
+    annual = pd.read_csv(RESULTS / "annual.csv")
+    comparison = pd.read_csv(RESULTS / "comparison.csv")
+    audit = json.loads((RESULTS / "construction.json").read_text())
+    cols = [
+        "industry_name",
+        "portfolio",
+        "window_start",
+        "window_end",
+        "n_obs",
+        "ER",
+        "ER_lower",
+        "ER_upper",
+        "EDG",
+        "EDG_lower",
+        "EDG_upper",
+        "denominator",
+        "quality_flags",
+    ]
+    full = est[est.window == "full"]
+    latest = est[
+        (est.estimate_asof == cfg["annual_end_year"])
+        & (est.portfolio == "All")
+        & (est.industry_id > 0)
+    ]
+    body = f"""<h1>Sector ER Tracker</h1><p class="lead">Does the payout association persist within industries?</p>
+<p><strong>Cash-dividend implementation.</strong> These estimates use split-adjusted cash-dividend events, annual stock formation and established dividend payers.
+Independent data checks are linked below. Remaining differences in history and accounting timing mean the stock-level rebuild is not an exact reproduction of the authors' upstream portfolios.</p>
+<p>Monthly stocks through {cfg["stock_end_month"]}; complete annual outcomes through {cfg["annual_end_year"]}.
+Current revised source snapshot: {cfg["retrieval_cutoff"]}. French 12 SIC industries are not GICS sectors.</p>
+<nav><a href="#comparison">Within-industry comparison</a><a href="#industry">Industry estimates</a>
+<a href="#industry-reference">Industry code reference</a><a href="#method">Methods and limitations</a><a href="#downloads">Evidence files</a></nav>
+<p><a href="../report/report.pdf">Read the complete generated report</a> · <a href="../quality/checks.html">Inspect data-validation gates</a></p><h2 id="comparison">Payout comparisons on the same years</h2>
+<p>Low minus high is a difference in decomposition shares, not a return spread.
+Industry-neutral portfolios use the same equal weights across all 12 industries on both sides.
+Intervals use paired stationary-block draws across all four portfolios.</p>
+{table(comparison) if len(comparison) else "<p>Insufficient common annual observations; no comparison reported.</p>"}
+<figure><img src="figures/sector_comparison.svg" alt="Paired ER difference intervals"><figcaption>Paired 95% block-bootstrap intervals show whether the low-minus-high ER differences are distinguishable from zero; they are not return spreads.</figcaption></figure><h2 id="industry">Industry estimates</h2>
+<p>ER and EDG are model-dependent contributions to variation in log dividend-price ratios.
+They are not forecasts or R-squared values. Values outside [0, 1] are retained.
+Wide intervals and instability flags argue against ranking industries.</p>
+"""
+    for window in ["20", "30", "40"]:
+        body += (
+            f"<details><summary>{window}-year annual window ending {cfg['annual_end_year']}</summary>"
+            + table(latest[latest.window == window][cols])
+            + "</details>"
+        )
+    body += (
+        "<details open><summary>Full-sample estimates, including aggregate-market sanity check</summary>"
+        + table(full[cols])
+        + "</details>"
+    )
+    reference = industry_reference()
+    reference.to_csv(RESULTS / "industry_reference.csv", index=False)
+    body += '<h2 id="industry-reference">Industry code reference</h2><p>These are the Fama–French 12 industries, defined using SIC codes. The labels below come from the <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/det_12_ind_port.html">Kenneth French Data Library industry definitions</a>. They are not GICS sectors. Our portfolio formation rules are described below; we use the industry classification, not the French portfolio return series.</p>'
+    body += table(reference)
+    body += '<p>IDs 0 (Industry-neutral), −1 (Market-wide) and −2 (Paper-aligned market) are project comparison groups, not industries. <a href="industry_reference.csv">Download the code-to-name reference</a>. Analytical CSVs retain the original abbreviations as stable identifiers.</p>'
+    body += """<h2 id="method">Methods and limitations</h2>
+<ul><li>U.S. ordinary common shares on NYSE, AMEX and Nasdaq; January market-cap weights drifting within each year, annual stock formation,
+lagged historical SIC. Delisting months remain in the panel. First observations and gaps lack reliable lagged classifications and are excluded.</li>
+<li>Issuer payout is the ratio of ten consecutive fiscal years of common dividends to net income.
+Missing windows and nonpositive cumulative earnings are excluded from sorts; firms must have positive dividends in all ten prior calendar years and ten available fiscal observations.
+Issuer accounting is counted once; linked share classes use the largest class's lagged industry.</li>
+<li>Historical accounts are revised; these results are retrospective, not point-in-time.</li>
+<li>A price-only portfolio unit pays split-adjusted cash per beginning-of-month portfolio unit, then grows by the ex-distribution return.
+Annual return includes the year's withdrawn cash dividends; CPI deflates year-end levels.
+Invalid months break the unit history. Zero distributions are not replaced by epsilon.</li>
+<li>Three regressions with intercepts use the identical consecutive annual pairs: next real return,
+next real distribution growth, and next log D/P on current log D/P. Rho uses that predictor sample.
+ER = beta(return)/(1 − rho beta(dp)); EDG = −beta(growth)/(1 − rho beta(dp)).
+The coefficient restriction and denominator are in the estimates CSV.</li>
+<li>95% percentile intervals use joint stationary blocks with expected length five years of regression pairs,
+with 500 draws. Gaps force a new block; every observed year can be resampled, including short runs. These conditional intervals do not cover model misspecification,
+measurement error or historical accounting revisions. Near-zero denominators and failure of the discounted
+terminal condition are flagged, not hidden. No causal or trading-performance claim is made.</li>
+<li>Data validation compares cash-event yields to independent total/ex-distribution return fields and reports coverage.
+A two-state VAR adds lagged dividend growth as a specification sensitivity. Historical overlap with the authors' portfolios is reported separately. Accounting revisions, the shorter stock history and uncertainty still limit substantive conclusions.</li></ul>"""
+    coverage = (
+        annual.groupby(["industry_name", "portfolio"])
+        .agg(
+            first_year=("year", "min"),
+            last_year=("year", "max"),
+            annual_observations=("year", "size"),
+            minimum_firms=("firm_count", "min"),
+        )
+        .reset_index()
+    )
+    body += (
+        "<details><summary>Sample coverage</summary>" + table(coverage) + "</details>"
+    )
+    body += f"<p>Retained stock-months: {audit['retained_stock_months']:,}; delisting months retained: {audit['delisting_months_retained']:,}.</p>"
+    body += '<h2 id="downloads">Evidence files</h2><ul>'
+    for name in [
+        "annual.csv",
+        "estimates.csv",
+        "comparison.csv",
+        "var_sensitivity.csv",
+        "construction.json",
+        "sources.json",
+        "industry_reference.csv",
+    ]:
+        body += f'<li><a href="{name}">{name}</a></li>'
+    body += "</ul><p>Licensed individual observations remain local. Only aggregate derived results and source metadata are published.</p>"
+    render_figures(est, comparison)
+    sources = json.loads((cache_dir() / "sources.json").read_text())
+    sources["current_analysis_config"] = cfg
+    sources["cash_adjustment_hashes"] = {
+        p.name: sha256(p)
+        for p in sorted(cache_dir().glob("cash_adjustments_*.parquet"))
+    }
+    write_json(RESULTS / "sources.json", sources)
+    html = page(
+        "Sector ER Tracker", body, '<a href="../review/">Replication review</a>'
+    )
+    (RESULTS / "index.html").write_text(
+        html.replace(
+            "P22 replication and PayoutForecast",
+            "P22 replication and Sector ER Tracker",
+        )
+    )
+
+
+def site():
+    destination = ROOT / "docs/sector"
+    destination.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(RESULTS / "figures", destination / "figures", dirs_exist_ok=True)
+    for name in [
+        "index.html",
+        "annual.csv",
+        "estimates.csv",
+        "comparison.csv",
+        "var_sensitivity.csv",
+        "construction.json",
+        "sources.json",
+        "industry_reference.csv",
+    ]:
+        shutil.copy2(RESULTS / name, destination / name)
+
+
+def render_figures(estimates, comparison):
+    """Render the paired differences with their joint uncertainty at publication size."""
+    from ..figures import theme, save
+    import matplotlib.pyplot as plt
+
+    theme()
+    fig, ax = plt.subplots(figsize=(7, 3.6), layout="constrained")
+    if len(comparison):
+        for y, row in comparison.reset_index(drop=True).iterrows():
+            ax.plot([row.lower, row.upper], [y, y], color="#5E6462", lw=1.2)
+            ax.plot(row.low_minus_high_ER, y, "o", color="#1F6F5F", ms=6)
+        ax.set_yticks(range(len(comparison)), comparison.comparison)
+        ax.invert_yaxis()
+    else:
+        ax.text(
+            0.5,
+            0.5,
+            "Insufficient common annual pairs",
+            transform=ax.transAxes,
+            ha="center",
+        )
+    ax.axvline(0, color="#B6B6B0", ls=":", lw=1)
+    ax.set(
+        xlabel="Low minus high expected-return share",
+        title="Industry control and uncertainty in the payout comparison",
+    )
+    save(fig, "sector_comparison", RESULTS)

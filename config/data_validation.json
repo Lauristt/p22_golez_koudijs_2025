@@ -1,0 +1,13 @@
+{
+  "registered_on": "2026-11-18",
+  "status": "Prospective gates for the new cash-dividend and annual-formation construction; not a claim of blind selection for earlier exploratory results.",
+  "identity_absolute_tolerance": 1e-10,
+  "weight_sum_tolerance": 1e-10,
+  "duplicate_key_tolerance": 0,
+  "unmatched_cash_event_fraction_maximum": 0.001,
+  "minimum_return_cap_coverage": 0.95,
+  "maximum_median_monthly_cash_vs_effective_yield_gap": 0.001,
+  "historical_benchmark_role": "Report differences against author portfolios without fitting new tolerances to previously observed results.",
+  "maximum_unexplained_annual_omissions": 0,
+  "coverage_policy": "Structural completeness accounting: missing observations are reported with construction reasons; zero unexplained omissions, not zero missing years."
+}
