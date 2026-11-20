@@ -2,7 +2,7 @@
 
 Read and follow `AGENTS.md`. Attribution for work performed for Lauris Li is exactly **Lauris Li**, without assistant signatures or coauthor trailers. Preserve teammates’ identities and existing working-tree changes.
 
-The assigned replication is Tables 1, 2, 4, 5, 6, 7 and Figures 1, 3. The consultation-agreed extension is **Sector ER Tracker**. PayoutForecast is a legacy sensitivity appendix.
+The assigned replication is Tables 1, 2, 4, 5, 6, 7 and Figures 1, 3. The consultation-agreed extension is **Sector PayoutForecast**, recorded in the README Extension section. Sector ER Tracker is its companion in-sample decomposition.
 
 Read `README.md`, `SOURCE_SNAPSHOTS.md`, and `docs_src/sector_methodology.md`. Run `uv run doit` for the full licensed-data submission, or `uv run doit replicate checks` for the public CI profile. Do not confuse the latter with a full build. Raw sources are hash-locked; source revisions require explicit review.
 

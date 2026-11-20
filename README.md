@@ -1,10 +1,10 @@
 # P22: Equity Duration and Predictability
 
-Replication and update of Golez and Koudijs (2025), *Equity duration and predictability*, Journal of Financial Economics **172**, 104114, plus **Sector ER Tracker**, the consultation-agreed extension confirmed by the team on November 18, 2026. [Paper DOI](https://doi.org/10.1016/j.jfineco.2025.104114).
+Replication and update of Golez and Koudijs (2025), *Equity duration and predictability*, Journal of Financial Economics **172**, 104114, plus **Sector PayoutForecast**, the consultation-agreed extension (see [Extension](#extension)), and its companion **Sector ER Tracker**. [Paper DOI](https://doi.org/10.1016/j.jfineco.2025.104114).
 
 Team: Yuting Li (Lauristt), Yiyao Wang (PriscillaWyy), Gary Miao (garymmmjw), and Luke Zhu (1143051639Luke). Each contributor uses their own Git identity.
 
-**[View the published ChartBook website](https://lauristt.github.io/p22-equity-duration-site/index.html)** — replication results, Sector ER Tracker, data documentation, and the generated report.
+**[View the published ChartBook website](https://lauristt.github.io/p22-equity-duration-site/index.html)** — replication results, the extension, data documentation, and the generated report.
 
 ## Build the complete submission
 
@@ -37,11 +37,30 @@ Raw downloads are cached and resumed; an initial full WRDS build can take time. 
 - Assigned baseline Tables **1, 2, 4, 5, 6, 7** and Figures **1, 3**. Tables 8/9 are outside scope.
 - Recent-data versions of the same exhibits. Annual outcomes end in **2025**; accessible OptionMetrics SPX data end in **August 2025**, and the stock cache reaches **September 2026**. Partial 2026 data are not treated as full-year outcomes.
 - A paper-aligned stock-level cross-section using established dividend payers, January portfolio formation, terciles and absolute 0.5 payout groups. The available ten-year historical screen limits this reconstruction to **1970–2025**; it is compared against the authors' portfolios over common years rather than silently spliced onto incompatible units.
-- The agreed **Sector ER Tracker**: historical SIC industries, within-industry payout groups, identical monthly industry weights on both sides, common-sample comparison with market-wide sorts, full-sample and trailing-window estimates, joint uncertainty and a richer two-state VAR sensitivity.
+- The agreed **Sector PayoutForecast**: expanding-window out-of-sample forecasts of next-year real returns from dividend yield and payout for every industry, within-industry payout group and market-wide payout sort, plus a pooled within-industry model, paired bootstrap intervals, an in-sample mechanism test and blocking timing checks.
+- The companion **Sector ER Tracker**: historical SIC industries, within-industry payout groups, identical monthly industry weights on both sides, common-sample comparison with market-wide sorts, full-sample and trailing-window estimates, joint uncertainty and a richer two-state VAR sensitivity.
 - Independent data checks, an explanatory validation table and coverage/reconciliation figure, an executed data-tour notebook, and one generated LaTeX document containing displayed results tables and all publication figures.
 - Registered ChartBook dataframes, charts, notebook and report, with source metadata and raw-to-result lineage. Publication staging contains aggregate derived outputs, never individual stock/accounting records or source workbooks.
 
-The former PayoutForecast proposal remains an explicitly labeled historical sensitivity appendix. It does not replace Sector ER Tracker.
+## Extension
+
+**Agreed at the consultation (week 7):** PayoutForecast, applied across stock classifications. The question is whether information available at each year-end, the log dividend-price ratio and the lagged ten-year payout ratio, improves forecasts of next-year real returns beyond the historical mean and beyond dividend yield alone, and whether that differs across classifications of stocks. The paper shows a larger in-sample expected-return share for low-payout (long-duration) equity; it does not test whether that becomes a usable forecasting rule.
+
+**What we built.** `src/p22/sector/forecast.py` (`uv run doit sector_forecast`) uses the annual sector portfolios built for Tables 6/7: French-12 industries with low/high payout groups inside each industry, market-wide payout sorts and the paper-aligned terciles and 0.5 split. For every classification and every target year from 1996 to the last complete year, it refits three nested OLS models on earlier outcomes only:
+
+| Model | Next-year real log return regressed on |
+|---|---|
+| Historical mean | constant |
+| Dividend yield | constant, dp |
+| Payout interaction | constant, dp, payout, dp × payout |
+
+A pooled model fits all within-industry payout sleeves jointly with one intercept per sleeve, so cross-sectional payout differences inform the slopes. An in-sample pooled regression with year-clustered errors tests the paper's sign (a negative dp × payout coefficient). The aggregate-market version on the authors' 1871–2022 series (`src/p22/extension.py`, evaluated 1981–2022) is kept as the single-series form of the same question.
+
+**Who would use it.** An asset-allocation or equity researcher deciding whether to add payout information to a dividend-yield forecasting model for a sector or style portfolio. They can rerun it with new data by changing `END_DATE`, and inspect every forecast's training cutoff in the ledger.
+
+**How we know it worked.** Settings (first target year, minimum 20 training years, bootstrap block length and seed) are committed in `config/sector_forecast.json` before results. Success is reproducible delivery, not a positive sign: out-of-sample R² against both benchmarks on identical years, 95 percent paired block-bootstrap intervals, and blocking checks that later data never change earlier forecasts. A null or negative result is reported as the answer. An exploratory pilot on the authors' payout portfolios (1981–2022) was run before the settings were committed and also found negative out-of-sample R².
+
+**Change in emphasis.** After the consultation the pipeline was first built around Sector ER Tracker, an in-sample decomposition by industry. It now serves as the companion explanation of where predictability appears in sample; the forecasting question above is the agreed deliverable.
 
 ## What Sector ER Tracker is for
 

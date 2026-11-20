@@ -10,6 +10,7 @@ import pandas as pd
 from .common import OUT, ROOT, write_json, sha256
 from .data_quality import QUALITY
 from .sector.data import RESULTS
+from .sector.forecast import DIRECTORY as FORECAST
 
 REPORT = OUT.parent / "report"
 PUBLIC = ROOT / "_output/publication"
@@ -63,6 +64,58 @@ def forecast_caption(metrics):
     return f"A lowest-RMSE model is {best.model} ({best.rmse_log_pp:.2f} log percentage points); the payout-interaction RMSE is {interaction.rmse_log_pp:.2f}. {interpretation}"
 
 
+def sector_forecast_headline():
+    m = pd.read_csv(FORECAST / "metrics.csv")
+    m = m[m.model == "Payout interaction"]
+    vs_mean = m[m.benchmark == "Historical mean"]
+    vs_yield = m[m.benchmark == "Dividend yield"]
+    pooled = vs_mean[vs_mean.scope_id == -99].iloc[0]
+    pooled_yield = vs_yield[vs_yield.scope_id == -99].iloc[0]
+    return vs_mean, vs_yield, pooled, pooled_yield
+
+
+def sector_forecast_caption():
+    """Summarize the agreed extension from its generated metrics, never fixed text."""
+    vs_mean, vs_yield, pooled, pooled_yield = sector_forecast_headline()
+    single = vs_mean[vs_mean.scope_id != -99]
+    positive = int((single.r2_oos > 0).sum())
+    excluded = int((single.lower > 0).sum())
+    return (
+        f"Payout-interaction forecasts beat the historical mean (positive out-of-sample R2) in {positive} of {len(single)} classifications; "
+        f"{excluded} have a 95 percent block-bootstrap interval above zero. The pooled within-industry model has R2 {pooled.r2_oos:.3f} "
+        f"[{pooled.lower:.3f}, {pooled.upper:.3f}] against the mean and {pooled_yield.r2_oos:.3f} against dividend yield alone, over target years "
+        f"{int(pooled.first_target)}-{int(pooled.last_target)}. Classifications overlap, so counts are not independent tests."
+    )
+
+
+def mechanism_caption():
+    row = pd.read_csv(FORECAST / "mechanism.csv").set_index("term").loc["dp x payout"]
+    sign = "negative, as the paper's mechanism predicts" if row.coefficient < 0 else "positive, opposite to the paper's mechanism"
+    significance = (
+        "its 95 percent interval excludes zero"
+        if row.lower > 0 or row.upper < 0
+        else "its 95 percent interval includes zero"
+    )
+    return (
+        f"In-sample pooled test with sleeve intercepts and year-clustered errors. The dp-by-payout coefficient is {row.coefficient:.3f} "
+        f"[{row.lower:.3f}, {row.upper:.3f}], {sign}; {significance}."
+    )
+
+
+def sector_forecast_summary():
+    vs_mean, vs_yield, pooled, pooled_yield = sector_forecast_headline()
+    return (
+        "At each year-end from the first target year, three nested OLS models are refitted on outcomes observed earlier: the historical mean, "
+        "the dividend-price ratio alone, and the dividend-price ratio with the lagged ten-year payout ratio and their interaction. "
+        "Models are fitted separately for every classification and jointly across within-industry payout sleeves with one intercept per sleeve. "
+        "Settings were committed before results were produced. "
+        + sector_forecast_caption()
+        + " "
+        + mechanism_caption()
+        + " A null or negative result is the answer to the agreed question: a large in-sample expected-return share need not translate into usable real-time forecasts."
+    )
+
+
 # Every retained publication chart and its aggregate input has an explicit registry entry.
 EXTRA_PUBLICATION = {
     "var_sensitivity.csv": RESULTS / "var_sensitivity.csv",
@@ -80,6 +133,11 @@ EXTRA_PUBLICATION = {
     "forecast_predictions.svg": OUT / "extension/forecasts.svg",
     "forecast_loss.svg": OUT / "extension/loss.svg",
     "forecast_validation.svg": OUT / "extension/validation.svg",
+    "sector_forecast_ledger.csv": FORECAST / "forecasts.csv",
+    "sector_forecast_metrics.csv": FORECAST / "metrics.csv",
+    "sector_forecast_mechanism.csv": FORECAST / "mechanism.csv",
+    "sector_forecast_validation.csv": FORECAST / "validation.csv",
+    "sector_forecast_r2.svg": FORECAST / "figures/forecast_r2.svg",
 }
 
 
@@ -140,8 +198,20 @@ def tables():
                 "Richer specification. A two-state VAR adds lagged dividend growth; point estimates reveal forecasting-specification sensitivity and are not significance tests.",
             ),
             (
+                FORECAST / "metrics.csv",
+                sector_forecast_caption(),
+            ),
+            (
+                FORECAST / "mechanism.csv",
+                mechanism_caption(),
+            ),
+            (
+                FORECAST / "validation.csv",
+                "Sector PayoutForecast timing checks. Shocking later outcomes and predictors leaves every earlier forecast unchanged, training always ends before the target year and all models are scored on identical portfolio-years. These checks support alignment, not forecasting value.",
+            ),
+            (
                 OUT / "extension/metrics.csv",
-                "Legacy PayoutForecast sensitivity. Out-of-sample loss comparisons are retained for transparency; Sector ER Tracker is the agreed extension.",
+                "Aggregate-market PayoutForecast on the authors' 1871-2022 series, the original single-series form of the agreed extension. Out-of-sample loss comparisons use expanding windows from 1946.",
             ),
         ]
     )
@@ -153,11 +223,11 @@ def tables():
             ),
             (
                 OUT / "extension/loss_comparisons.csv",
-                "Legacy forecast loss differences. Intervals spanning zero do not establish improved predictive accuracy.",
+                "Aggregate-market forecast loss differences. Intervals spanning zero do not establish improved predictive accuracy.",
             ),
             (
                 OUT / "extension/validation.csv",
-                "Legacy timing and input checks. Passing these checks supports forecast alignment, not forecasting usefulness.",
+                "Aggregate-market timing and input checks. Passing these checks supports forecast alignment, not forecasting usefulness.",
             ),
             (
                 OUT / "update/comparison.csv",
@@ -228,12 +298,12 @@ def report():
 \hypersetup{colorlinks=true,urlcolor=teal,linkcolor=black}
 \usepackage{xcolor}
 \setlength{\emergencystretch}{3em}
-\title{Equity Duration and Predictability\\Replication, Update, and Sector ER Tracker}
+\title{Equity Duration and Predictability\\Replication, Update, and Sector PayoutForecast}
 \author{Yuting Li, Yiyao Wang, Gary Miao, and Luke Zhu}
 \date{FINM 32800}
 \begin{document}\maketitle
 \section{Purpose and findings}
-The project reproduces Golez and Koudijs (2025) and asks whether payout-related valuation decompositions persist within industries. The intended user is an equity researcher assessing whether an apparent valuation pattern reflects industry composition or unstable estimation. ER is a model-dependent expected-return contribution to log dividend-price variation, not an expected return or trading signal.
+The project reproduces Golez and Koudijs (2025) and, as the consultation-agreed extension, asks whether the dividend-price ratio and the payout ratio forecast next-year returns out of sample across stock classifications: industries, payout groups within industries and market-wide payout sorts. The intended user is an asset-allocation or equity researcher deciding whether the paper's duration mechanism yields a usable forecasting rule. A companion Sector ER Tracker reports the in-sample valuation decomposition by industry; ER is a model-dependent expected-return contribution to log dividend-price variation, not an expected return or trading signal.
 """
     ]
     parts.append(
@@ -251,7 +321,9 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
         )
     )
     parts.append(
-        "\n\\subsection{Agreed extension}\nSector ER Tracker was confirmed as the consultation-agreed extension by the team on November 18, 2026. It compares payout groups within industries, equal industry weights across sides, and market-wide sorts on common years. Annual stock formation uses established dividend payers and lagged accounting. The exercise uses revised accounts and is retrospective, not point-in-time.\n"
+        "\n\\subsection{Agreed extension: Sector PayoutForecast}\n"
+        + tex_escape(sector_forecast_summary())
+        + "\n\n\\subsection{Companion: Sector ER Tracker}\nThe tracker compares payout groups within industries, equal industry weights across sides, and market-wide sorts on common years. Annual stock formation uses established dividend payers and lagged accounting. The exercise uses revised accounts and is retrospective, not point-in-time.\n"
     )
     for _, r in comparison.iterrows():
         parts.append(
@@ -267,7 +339,7 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
     )
     parts.append("\n\\section{Data validation}\n" + tex_escape(quality["caption"]))
     parts.append(
-        "\n\\section{Generated results}\nAll numerical results, captions containing estimates, tables and figures below are generated from pipeline artifacts. The archived forecasting exercise is a sensitivity appendix, not the consultation-agreed product.\n"
+        "\n\\section{Generated results}\nAll numerical results, captions containing estimates, tables and figures below are generated from pipeline artifacts. The aggregate-market forecast on the authors' long series is the single-series form of the agreed extension; the sector forecasts extend it across stock classifications.\n"
     )
     smooth = json.loads((OUT / "diagnostics/history.json").read_text())["smoothing"]
     parts.append(
@@ -324,6 +396,10 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
                     "denominator",
                 ]
             ]
+        if path == FORECAST / "metrics.csv":
+            f = f[f.model == "Payout interaction"][
+                ["scope", "portfolio", "benchmark", "first_target", "last_target", "n_years", "r2_oos", "lower", "upper"]
+            ]
         if path.name == "checks.csv":
             for column in ["observed", "tolerance"]:
                 f[column] = f[column].map(lambda value: f"{value:.3g}")
@@ -355,7 +431,7 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
                 sha256=sha256(path),
             )
         )
-    # All generated publication figures, including the original legacy sensitivity plots.
+    # All generated publication figures, including the aggregate-market forecast plots.
     figure_paths = sorted(
         set(
             [
@@ -364,6 +440,7 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
                 *(OUT / "extension").glob("*.png"),
                 *(QUALITY / "figures").glob("*.png"),
                 *(RESULTS / "figures").glob("*.png"),
+                *(FORECAST / "figures").glob("*.png"),
             ]
         )
     )
@@ -374,6 +451,8 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
         shutil.copy2(path, target)
         if path.stem == "data_validation":
             caption = quality["caption"]
+        elif path.stem == "forecast_r2":
+            caption = sector_forecast_caption()
         elif "sector" in path.parts:
             row = comparison[comparison.industry_id == 0].iloc[0]
             caption = f"Industry-neutral low-minus-high ER is {row.low_minus_high_ER:.3f}, with interval [{row.lower:.3f}, {row.upper:.3f}]. {interval_interpretation(row.lower, row.upper)}"
@@ -391,7 +470,7 @@ The project reproduces Golez and Koudijs (2025) and asks whether payout-related 
             metrics = pd.read_csv(OUT / "extension/metrics.csv")
             if path.stem == "validation":
                 checks = pd.read_csv(OUT / "extension/validation.csv")
-                caption = f"{int(checks.passed.sum())} of {len(checks)} legacy forecast input/timing checks pass. This supports alignment of inputs, not the forecasting value of payout."
+                caption = f"{int(checks.passed.sum())} of {len(checks)} aggregate-market forecast input/timing checks pass. This supports alignment of inputs, not the forecasting value of payout."
             else:
                 caption = forecast_caption(metrics)
         else:
@@ -440,7 +519,7 @@ def notebook():
     PUBLIC.mkdir(parents=True, exist_ok=True)
     cells = [
         nbformat.v4.new_markdown_cell(
-            "# Equity duration: a reproducible data tour\n\nThis notebook reads cleaned pipeline artifacts, explains their units and checks, and traces the agreed Sector ER Tracker analysis. It does not display individual licensed stock records."
+            "# Equity duration: a reproducible data tour\n\nThis notebook reads cleaned pipeline artifacts, explains their units and checks, and traces the companion Sector ER Tracker analysis; the agreed Sector PayoutForecast results are in the report. It does not display individual licensed stock records."
         ),
         nbformat.v4.new_code_cell(
             """from pathlib import Path

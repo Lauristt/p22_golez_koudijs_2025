@@ -1,6 +1,6 @@
 # Sector ER Tracker
 
-The team confirmed this as the consultation-agreed extension on November 18, 2026. It is part of `uv run doit`; PayoutForecast remains a legacy sensitivity appendix.
+The tracker is the in-sample companion to the consultation-agreed Sector PayoutForecast extension (see the README Extension section). Both are part of `uv run doit` and use the same annual portfolios.
 
 The intended user is an equity researcher comparing payout-related valuation decompositions across industries. ER is the expected-return contribution to dividend-price variation, not an expected return, trading signal or R-squared. The tracker reports uncertainty and model instability rather than promising an industry ranking.
 

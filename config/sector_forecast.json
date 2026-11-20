@@ -1,0 +1,10 @@
+{
+  "evaluation_start": 1996,
+  "minimum_training_pairs": 20,
+  "pooled_universe": "industry payout sleeves: industry_id >= 1, portfolios Low and High",
+  "bootstrap_block_years": 5,
+  "bootstrap_draws": 2000,
+  "bootstrap_seed": 2026,
+  "interval_level": 0.95,
+  "perturbation_year": 2006
+}

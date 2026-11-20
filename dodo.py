@@ -12,6 +12,10 @@ from p22.common import CLEAN, OUT, RAW
 from p22.ingest import GROUP_FILES
 from p22.pull_wrds import targets as wrds_targets
 from p22.extension import ARTIFACTS, DIRECTORY
+from p22.sector.forecast import (
+    ARTIFACTS as FORECAST_ARTIFACTS,
+    DIRECTORY as FORECAST,
+)
 
 DOIT_CONFIG = {
     "backend": "sqlite3",
@@ -612,6 +616,24 @@ def local_task(action, dependencies, targets, task_dep=()):
     }
 
 
+def task_sector_forecast():
+    """Agreed extension: out-of-sample return forecasts by stock classification."""
+    from p22.sector.forecast import build
+    from p22.sector.data import RESULTS
+
+    return local_task(
+        build,
+        [
+            "src/p22/sector/forecast.py",
+            "src/p22/extension_report.py",
+            "config/sector_forecast.json",
+            RESULTS / "annual.csv",
+        ],
+        [FORECAST / n for n in FORECAST_ARTIFACTS],
+        ["sector_construct"],
+    )
+
+
 def task_sector_robustness():
     """Add the two-state VAR forecasting-specification sensitivity."""
     from p22.sector.robustness import build
@@ -736,6 +758,7 @@ def task_final_report():
         UPDATE / "figures/figure_1.png",
         UPDATE / "figures/figure_3.png",
         *[DIRECTORY / n for n in ARTIFACTS],
+        *[FORECAST / n for n in FORECAST_ARTIFACTS],
     ]
     return local_task(
         report,
@@ -745,7 +768,7 @@ def task_final_report():
             REPORT / "report.pdf",
             REPORT / "artifact_manifest.json",
         ],
-        ["replicate", "cross_update", "sector", "data_quality"],
+        ["replicate", "cross_update", "sector", "sector_forecast", "data_quality"],
     )
 
 
