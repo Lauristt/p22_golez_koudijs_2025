@@ -1,8 +1,8 @@
-# Equity duration: replication, update and Sector ER Tracker
+# Equity duration: replication, update and Sector PayoutForecast
 
-The agreed extension is **Sector ER Tracker**, confirmed by the team on November 18, 2026. It helps an equity researcher distinguish payout-related valuation patterns from industry composition and estimation noise.
+The consultation-agreed extension is **Sector PayoutForecast**: does the dividend-price ratio, together with the payout ratio, forecast next-year returns out of sample across industries and payout groups? Results, intervals and timing checks are in the generated report and the `sector_forecast_*` dataframes. **Sector ER Tracker** is the companion in-sample decomposition that helps distinguish payout-related valuation patterns from industry composition and estimation noise.
 
-- [Sector ER Tracker](sector/index.html)
+- [Sector ER Tracker (companion)](sector/index.html)
 - [Complete generated LaTeX report](report/report.pdf)
 - [Replicated exhibits](review/replication/index.html)
 - [Data-validation evidence](quality/checks.html)
