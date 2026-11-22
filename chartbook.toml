@@ -290,30 +290,30 @@ docs = "Data_Summary.xlsx -> ingest.py -> figures.py; supplied points are a sens
 sources = ["Mendeley v1 Data_Summary.xlsx"]
 
 [dataframes.forecast_ledger]
-name = "Legacy forecast ledger"
+name = "Aggregate-market forecast ledger"
 path = "_output/publication/forecast_ledger.csv"
-description = "Legacy forecast ledger"
+description = "Aggregate-market forecast ledger"
 docs = "Clean annual U.S. source -> extension_inputs.py -> expanding-window extension.py; annual aggregate observations only."
 sources = ["Mendeley v1 Data_US_1871_2022.xls"]
 
 [dataframes.forecast_metrics]
-name = "Legacy forecast scores"
+name = "Aggregate-market forecast scores"
 path = "_output/publication/forecast_metrics.csv"
-description = "Legacy forecast scores"
+description = "Aggregate-market forecast scores"
 docs = "Forecast ledger -> extension.py scoring; unchanged out-of-sample loss definitions."
 sources = ["Mendeley v1 Data_US_1871_2022.xls"]
 
 [dataframes.forecast_validation]
-name = "Legacy forecast timing checks"
+name = "Aggregate-market forecast timing checks"
 path = "_output/publication/forecast_validation.csv"
-description = "Legacy forecast timing checks"
+description = "Aggregate-market forecast timing checks"
 docs = "Clean U.S. inputs -> extension_inputs.py data and timing checks."
 sources = ["Mendeley v1 Data_US_1871_2022.xls"]
 
 [dataframes.forecast_loss_comparisons]
-name = "Legacy paired forecast loss differences"
+name = "Aggregate-market paired forecast loss differences"
 path = "_output/publication/forecast_loss_comparisons.csv"
-description = "Legacy paired forecast loss differences"
+description = "Aggregate-market paired forecast loss differences"
 docs = "Forecast ledger -> extension.py paired uncertainty; no trading claim."
 sources = ["Mendeley v1 Data_US_1871_2022.xls"]
 
@@ -330,19 +330,61 @@ dataframe = "author_summary"
 docs = "Generated from the linked registered dataframe; see its source lineage and the report caption."
 
 [charts.forecast_predictions]
-name = "Legacy forecast comparison"
+name = "Aggregate-market forecast comparison"
 path = "_output/publication/forecast_predictions.svg"
 dataframe = "forecast_ledger"
 docs = "Generated from the linked registered dataframe; see its source lineage and the report caption."
 
 [charts.forecast_loss]
-name = "Legacy forecast loss"
+name = "Aggregate-market forecast loss"
 path = "_output/publication/forecast_loss.svg"
 dataframe = "forecast_metrics"
 docs = "Generated from the linked registered dataframe; see its source lineage and the report caption."
 
 [charts.forecast_validation]
-name = "Legacy forecast validation"
+name = "Aggregate-market forecast validation"
 path = "_output/publication/forecast_validation.svg"
 dataframe = "forecast_validation"
 docs = "Generated from the linked registered dataframe; see its source lineage and the report caption."
+
+[dataframes.sector_forecast_ledger]
+name = "Sector PayoutForecast ledger"
+path = "_output/publication/sector_forecast_ledger.csv"
+description = "Sector PayoutForecast ledger"
+docs = "Supplementary analysis. Sector annual portfolios -> sector/forecast.py expanding-window forecasts for every classification and the pooled within-industry sleeves; one row per model, portfolio and target year with training cutoff, forecast and realized real log return. Portfolio aggregates only."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL"]
+providers = ["WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.sector_forecast_metrics]
+name = "Sector PayoutForecast scores"
+path = "_output/publication/sector_forecast_metrics.csv"
+description = "Sector PayoutForecast scores"
+docs = "Supplementary analysis. Forecast ledger -> out-of-sample R2 against the historical mean and dividend yield on identical target years, with paired calendar-aware stationary-bootstrap intervals (config/sector_forecast.json)."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL"]
+providers = ["WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.sector_forecast_mechanism]
+name = "Sector PayoutForecast mechanism test"
+path = "_output/publication/sector_forecast_mechanism.csv"
+description = "Sector PayoutForecast mechanism test"
+docs = "Full-sample pooled regression of next-year return on dp, payout and their interaction with sleeve intercepts and year-clustered errors; a negative interaction is a supplementary hypothesis, not a direct replication of a decomposition result."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL"]
+providers = ["WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.sector_forecast_validation]
+name = "Sector PayoutForecast timing checks"
+path = "_output/publication/sector_forecast_validation.csv"
+description = "Sector PayoutForecast timing checks"
+docs = "Blocking checks: future-data perturbation, training cutoffs, predictor dating, identical model coverage and unique feature keys."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals"]
+providers = ["WRDS"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/"]
+
+[charts.sector_forecast_r2]
+name = "Sector PayoutForecast out-of-sample R2"
+path = "_output/publication/sector_forecast_r2.svg"
+dataframe = "sector_forecast_metrics"
+docs = "Out-of-sample R2 of the payout-interaction model against the historical mean for every classification, with 95 percent block-bootstrap intervals; all values are drawn without clipping."

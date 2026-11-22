@@ -75,6 +75,13 @@ def test_full_submission_with_fresh_output_and_relocated_data(tmp_path):
     assert (output / "sector/filter_counts.csv").is_file()
     assert (output / "report/report.pdf").is_file()
     assert (tmp_path / "docs/sector/index.html").is_file()
+    html = (tmp_path / "docs/sector/index.html").read_text()
+    assert 'id="forecast-evaluation"' in html
+    from p22.sector.forecast import ARTIFACTS
+
+    for name in ARTIFACTS:
+        assert (tmp_path / "docs/sector/forecast" / name).is_file()
+
     assert json.loads((output / "snapshot_verification.json").read_text())["passed"]
     repeat = subprocess.run(
         [sys.executable, "-m", "doit"],
