@@ -11,6 +11,7 @@ from .common import OUT, ROOT, write_json, sha256
 from .data_quality import QUALITY
 from .sector.data import RESULTS
 from .sector.forecast import DIRECTORY as FORECAST
+from .sector.forecast_robustness import DIRECTORY as ROBUST
 
 REPORT = OUT.parent / "report"
 PUBLIC = ROOT / "_output/publication"
@@ -120,6 +121,38 @@ def sector_forecast_summary():
     )
 
 
+def forecast_robustness_caption():
+    """Summarize the robustness checks from their generated summary, never fixed text."""
+    t = pd.read_csv(ROBUST / "summary.csv").set_index(["analysis", "model", "benchmark"])
+    cw = t.loc[("Clark-West test", "Payout interaction", "Historical mean")]
+    cwy = t.loc[("Clark-West test", "Payout interaction", "Dividend yield")]
+    ct = t.loc[("Restricted R2 (CT)", "Payout interaction", "Historical mean")]
+    cty = t.loc[("Restricted R2 (CT)", "Dividend yield", "Historical mean")]
+    ce = t.loc[("CER gain (pp per year)", "Payout interaction", "Historical mean")]
+    value = pd.read_csv(ROBUST / "economic_value.csv")
+    sleeves = value[(value.scope_id == -99) & (value.model == "Payout interaction")]
+    starts = pd.read_csv(ROBUST / "start_years.csv")
+    s = starts[starts.model == "Payout interaction"]
+    above = int((s.pooled_lower > 0).sum())
+    return (
+        f"Clark-West tests reject equal accuracy in favour of the payout-interaction model against the historical mean at the one-sided 5 percent level in {int(cw.favourable)} of {int(cw.classifications)} classifications "
+        f"({int(cw.strict)} after Benjamini-Hochberg adjustment) and against dividend yield alone in {int(cwy.favourable)} ({int(cwy.strict)} adjusted); pooled statistics are {cw.pooled:.2f} (one-sided {cw.pooled_detail}) and {cwy.pooled:.2f} (one-sided {cwy.pooled_detail}). "
+        f"Campbell-Thompson restrictions (wrong-sign dp slopes revert to the mean; forecasts are floored at an ex-ante real bill rate) give pooled R2 {ct.pooled:.3f} {ct.pooled_detail} for the payout interaction and {cty.pooled:.3f} {cty.pooled_detail} for dividend yield; "
+        f"{int(ct.favourable)} of {int(ct.classifications)} classifications have positive restricted payout-interaction R2. "
+        f"A mean-variance investor gains certainty-equivalent return in {int(ce.favourable)} of {int(ce.classifications)} classifications (median {ce['median']:.2f} percentage points per year; in the pooled model, {int((sleeves.cer_gain_pp > 0).sum())} of {len(sleeves)} sleeves gain). "
+        f"Across first scored years {int(s.evaluation_start.min())}-{int(s.evaluation_start.max())}, pooled payout-interaction R2 ranges from {s.pooled_r2.min():.3f} to {s.pooled_r2.max():.3f}, "
+        f"and {above} of {len(s)} pooled intervals lie above zero. The start grid is reported in full, not selected."
+    )
+
+
+def start_years_caption():
+    n = int(pd.read_csv(ROBUST / "start_years.csv").classifications.max())
+    return (
+        f"Evaluation-start sensitivity. One expanding-window ledger is scored from each first target year against the historical mean, over {n} classifications; "
+        "forecasts do not depend on the start, which only changes the scored window. Positive counts single classifications with R2 above zero; pooled bounds are 95 percent calendar-aware bootstrap intervals."
+    )
+
+
 # Every retained publication chart and its aggregate input has an explicit registry entry.
 EXTRA_PUBLICATION = {
     "var_sensitivity.csv": RESULTS / "var_sensitivity.csv",
@@ -142,6 +175,11 @@ EXTRA_PUBLICATION = {
     "sector_forecast_mechanism.csv": FORECAST / "mechanism.csv",
     "sector_forecast_validation.csv": FORECAST / "validation.csv",
     "sector_forecast_r2.svg": FORECAST / "figures/forecast_r2.svg",
+    "sector_forecast_robustness_summary.csv": ROBUST / "summary.csv",
+    "sector_forecast_clark_west.csv": ROBUST / "clark_west.csv",
+    "sector_forecast_restricted.csv": ROBUST / "restricted.csv",
+    "sector_forecast_economic_value.csv": ROBUST / "economic_value.csv",
+    "sector_forecast_start_years.csv": ROBUST / "start_years.csv",
 }
 
 
@@ -208,6 +246,14 @@ def tables():
             (
                 FORECAST / "mechanism.csv",
                 mechanism_caption(),
+            ),
+            (
+                ROBUST / "summary.csv",
+                "Sector PayoutForecast robustness. " + forecast_robustness_caption(),
+            ),
+            (
+                ROBUST / "start_years.csv",
+                start_years_caption(),
             ),
             (
                 FORECAST / "validation.csv",
@@ -327,6 +373,12 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
     parts.append(
         "\n\\subsection{Supplementary forecast evaluation}\n"
         + tex_escape(sector_forecast_summary())
+        + "\n\n"
+        + tex_escape(
+            "Robustness. Four standard follow-ups test whether the null result is an artifact of the scoring choice. "
+            + forecast_robustness_caption()
+            + " No transaction costs are charged; the bounded weight is an evaluation device, not a trading recommendation."
+        )
         + "\n\n\\subsection{Agreed extension: Sector ER Tracker}\nThe tracker compares payout groups within industries, equal industry weights across sides, and market-wide sorts on common years. Annual stock formation uses established dividend payers and lagged accounting. The exercise uses revised accounts and is retrospective, not point-in-time.\n"
     )
     for _, r in comparison.iterrows():
@@ -412,6 +464,33 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                     "r2_oos",
                     "lower",
                     "upper",
+                ]
+            ]
+        if path == ROBUST / "summary.csv":
+            f = f[
+                [
+                    "analysis",
+                    "model",
+                    "benchmark",
+                    "classifications",
+                    "favourable",
+                    "strict",
+                    "median",
+                    "pooled",
+                    "pooled_detail",
+                ]
+            ]
+        if path == ROBUST / "start_years.csv":
+            f = f[
+                [
+                    "evaluation_start",
+                    "model",
+                    "positive_r2",
+                    "interval_above_zero",
+                    "median_r2",
+                    "pooled_r2",
+                    "pooled_lower",
+                    "pooled_upper",
                 ]
             ]
         if path.name == "checks.csv":
