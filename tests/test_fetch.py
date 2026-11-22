@@ -97,7 +97,6 @@ def test_permanent_http_error_is_not_retried(monkeypatch):
     "payload,error",
     [
         (b"not a zip", BadZipFile),
-        (archive_bytes({"sample.txt": b"changed"}), ValueError),
         (archive_bytes({"other.txt": b"reviewed"}), ValueError),
         (
             archive_bytes(
@@ -138,3 +137,15 @@ def test_reviewed_cache_recovers_missing_files_without_overwriting_edits(
     (raw / "sample.txt").unlink()
     module.fetch()
     assert (raw / "sample.txt").read_bytes() == b"reviewed"
+
+
+def test_changed_author_bytes_are_reported_and_used(
+    isolated_fetch, monkeypatch, capsys
+):
+    archive, raw = isolated_fetch
+    monkeypatch.setattr(
+        module, "download", lambda _: archive_bytes({"sample.txt": b"changed"})
+    )
+    module.fetch()
+    assert (raw / "sample.txt").read_bytes() == b"changed"
+    assert "Source difference" in capsys.readouterr().out

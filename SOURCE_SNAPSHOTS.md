@@ -1,10 +1,16 @@
 # Reproducing and refreshing source data
 
-The recommended approach is a **frozen source snapshot for each reviewed release**, separate from an explicit refresh. Fixed dates alone cannot reproduce revised vendor data.
+## Default: build with available provider data and report differences
 
-`config/source_snapshot.json` records expected SHA-256 hashes for every raw input used by the current snapshot. It contains paths relative to DATA_DIR and hashes, not licensed observations. `doit snapshot` checks missing, changed and unexpected inputs and fails closed. Sector cleaning and the strip update depend on it. Existing public author/Goyal download pins remain in force. Machine paths and credentials are still supplied locally; analysis endpoints and methods are committed.
+After configuring your own WRDS credentials and an empty DATA_DIR, run `uv run doit`. Downloads use the committed dates and filters. The pipeline builds from those downloaded files; it does not substitute the historical snapshot when hashes differ.
 
-The lock deliberately checks exact file bytes, including Parquet serialization. Use the locked Python environment. New sector extracts sort all returned columns before serialization, including tied SQL keys; CCM also has explicit SQL ordering. The existing reviewed files are not rewritten. A new extraction using this ordering or a different serialization still requires a reviewed candidate rather than silently accepting an unverified input. The build will stop instead of promising bitwise identity while using different data.
+`doit snapshot` runs after retrieval on every build and writes `OUTPUT_DIR/snapshot_verification.json`. It lists changed, missing baseline and unexpected paths, plus baseline/current SHA-256 hashes. `passed` means exact baseline agreement, **not** permission to continue: a false value is informational. No observations or credentials appear in the report. Byte differences may reflect ordering, serialization or source revisions; hashes alone cannot distinguish them. The baseline is never automatically overwritten.
+
+Missing historical auxiliary paths (such as the legacy authors/README.txt) are reported without becoming PyDoit file dependencies. Missing actual analysis inputs, corrupt/ambiguous archives, failed retrieval, incompatible extraction settings and scientific validation failures still stop the affected tasks. Author-package and Goyal hash differences are also reported without rejecting usable data. Acceptance tolerances are unchanged.
+
+Downloads remain cached and resumable. An ordinary repeat build does not contact vendors to replace every cached file. To retrieve again, preserve the old cache and set DATA_DIR to a **new empty directory** in `.env`, then run `uv run doit`. This avoids mixing vintages and does not require changing the baseline lock. Choose a separate OUTPUT_DIR if you also want to preserve old results. Changing the analysis horizon still requires committed settings/configuration changes; the current date never changes the scientific endpoint automatically.
+
+A fresh-data build is reproducible as a documented workflow, but revised vendors mean the same commit may produce different numbers on different retrieval dates. Exact historical replay requires the original data bytes.
 
 ## Reproduce the reviewed release
 
@@ -31,17 +37,11 @@ Restore requires a nonexistent target directory. It rejects extra/duplicate memb
 
 **Access prerequisite:** an authorized reviewer must actually receive this approved snapshot before exact reproduction can be promised. If redistribution is prohibited, arrange execution in an authorized institutional environment with the reviewed cache. If neither route is available, current vendor data can support a separately reviewed refresh, but cannot reproduce an unavailable historical vintage. No code or hash eliminates that limitation.
 
-`uv run doit snapshot` verifies a populated cache. This integrity gate runs even on otherwise idle builds, so a newly added raw file cannot bypass verification. The result is written to OUTPUT_DIR/snapshot_verification.json. Matching data roots with different absolute paths produce the same scientific outputs. Raw-data hashes and fixed seeds do not by themselves guarantee identical results across arbitrary numerical-library or TeX versions; use uv.lock and record the TeX installation.
+`uv run doit snapshot_verify` explicitly enforces the exact baseline. Bundle export/restore also remain strict. Ordinary `doit` does not enforce historical byte identity. Matching inputs with different absolute roots produce the same scientific outputs; use the locked environment and record the TeX installation.
 
-## Explicit refresh, never part of an ordinary build
+## Optional adoption of a new baseline
 
-1. Run `uv run doit source_availability` to check current provider endpoints. This read-only command requires WRDS access and writes an aggregate availability report. Record the check date and distinguish provider coverage from the last usable derived outcome.
-2. Review changes to `END_DATE` in settings.py and the source cutoff/stock month in config/sector.json. Sector annual outcomes derive from END_DATE; an incomplete final calendar year is excluded, and an endpoint beyond complete stock-source coverage raises an error. Original paper-sample endpoints remain fixed.
-3. Use a **new DATA_DIR** for retrieval, preserving the old cache. Run `uv run doit sector_cash wrds_pull update_data` with that new machine-data root. The full analysis intentionally refuses an unreviewed snapshot.
-4. Run `uv run doit snapshot_candidate` using the same root. It writes OUTPUT_DIR/snapshot_candidate.json and never replaces the committed lock. Inspect its diff, source changes and coverage; perform the scientific review before adopting it.
-5. After review, replace the source lock and update `config/snapshot_metadata.json` hashes for the required sector `sources.json` and `request.json`, rebuild and run the full tests. Commit the date/configuration changes and new hash lock together. Do not loosen acceptance tolerances merely because refreshed estimates differ.
-
-For corrected source-code calculations with unchanged inputs, retain the same source lock. For new licensed variables, update the extraction and review the expanded snapshot. Unexpected raw files are rejected; use separate DATA_DIR roots for different snapshots rather than mixing vintages.
+Run `uv run doit snapshot_candidate` to write a separate candidate manifest. Review it before replacing `config/source_snapshot.json`; updating the baseline is optional and never required to compile with fresh data. If adopting a release snapshot, also review `config/snapshot_metadata.json` and run tests. Do not change scientific tolerances to fit refreshed estimates.
 
 ## Current source availability
 
