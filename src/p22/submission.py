@@ -75,7 +75,7 @@ def sector_forecast_headline():
 
 
 def sector_forecast_caption():
-    """Summarize the agreed extension from its generated metrics, never fixed text."""
+    """Summarize supplementary forecasts from its generated metrics, never fixed text."""
     vs_mean, vs_yield, pooled, pooled_yield = sector_forecast_headline()
     single = vs_mean[vs_mean.scope_id != -99]
     positive = int((single.r2_oos > 0).sum())
@@ -90,7 +90,11 @@ def sector_forecast_caption():
 
 def mechanism_caption():
     row = pd.read_csv(FORECAST / "mechanism.csv").set_index("term").loc["dp x payout"]
-    sign = "negative, as the paper's mechanism predicts" if row.coefficient < 0 else "positive, opposite to the paper's mechanism"
+    sign = (
+        "negative, consistent with the supplementary hypothesis"
+        if row.coefficient < 0
+        else "nonnegative, contrary to the supplementary hypothesis"
+    )
     significance = (
         "its 95 percent interval excludes zero"
         if row.lower > 0 or row.upper < 0
@@ -108,11 +112,11 @@ def sector_forecast_summary():
         "At each year-end from the first target year, three nested OLS models are refitted on outcomes observed earlier: the historical mean, "
         "the dividend-price ratio alone, and the dividend-price ratio with the lagged ten-year payout ratio and their interaction. "
         "Models are fitted separately for every classification and jointly across within-industry payout sleeves with one intercept per sleeve. "
-        "Settings were committed before results were produced. "
+        "Settings are committed; the calendar-aware stationary-bootstrap correction follows review. "
         + sector_forecast_caption()
         + " "
         + mechanism_caption()
-        + " A null or negative result is the answer to the agreed question: a large in-sample expected-return share need not translate into usable real-time forecasts."
+        + " A null or negative result is the answer to the supplementary question. These retrospective data cannot establish real-time forecast performance."
     )
 
 
@@ -211,7 +215,7 @@ def tables():
             ),
             (
                 OUT / "extension/metrics.csv",
-                "Aggregate-market PayoutForecast on the authors' 1871-2022 series, the original single-series form of the agreed extension. Out-of-sample loss comparisons use expanding windows from 1946.",
+                "Aggregate-market PayoutForecast on the authors' 1871-2022 series, a supplementary aggregate-market sensitivity. Out-of-sample loss comparisons use expanding windows from 1946.",
             ),
         ]
     )
@@ -298,12 +302,12 @@ def report():
 \hypersetup{colorlinks=true,urlcolor=teal,linkcolor=black}
 \usepackage{xcolor}
 \setlength{\emergencystretch}{3em}
-\title{Equity Duration and Predictability\\Replication, Update, and Sector PayoutForecast}
+\title{Equity Duration and Predictability\\Replication, Update, and Sector ER Tracker}
 \author{Yuting Li, Yiyao Wang, Gary Miao, and Luke Zhu}
 \date{FINM 32800}
 \begin{document}\maketitle
 \section{Purpose and findings}
-The project reproduces Golez and Koudijs (2025) and, as the consultation-agreed extension, asks whether the dividend-price ratio and the payout ratio forecast next-year returns out of sample across stock classifications: industries, payout groups within industries and market-wide payout sorts. The intended user is an asset-allocation or equity researcher deciding whether the paper's duration mechanism yields a usable forecasting rule. A companion Sector ER Tracker reports the in-sample valuation decomposition by industry; ER is a model-dependent expected-return contribution to log dividend-price variation, not an expected return or trading signal.
+The project reproduces Golez and Koudijs (2025). The consultation-agreed extension, Sector ER Tracker, asks whether payout-related valuation decompositions persist within industries. It helps equity researchers distinguish payout associations from industry composition and estimation instability. Supplementary Sector PayoutForecast reuses these portfolios to evaluate next-year return forecasts. ER is a model-dependent contribution to log dividend-price variation, not an expected return or trading signal.
 """
     ]
     parts.append(
@@ -321,9 +325,9 @@ The project reproduces Golez and Koudijs (2025) and, as the consultation-agreed 
         )
     )
     parts.append(
-        "\n\\subsection{Agreed extension: Sector PayoutForecast}\n"
+        "\n\\subsection{Supplementary forecast evaluation}\n"
         + tex_escape(sector_forecast_summary())
-        + "\n\n\\subsection{Companion: Sector ER Tracker}\nThe tracker compares payout groups within industries, equal industry weights across sides, and market-wide sorts on common years. Annual stock formation uses established dividend payers and lagged accounting. The exercise uses revised accounts and is retrospective, not point-in-time.\n"
+        + "\n\n\\subsection{Agreed extension: Sector ER Tracker}\nThe tracker compares payout groups within industries, equal industry weights across sides, and market-wide sorts on common years. Annual stock formation uses established dividend payers and lagged accounting. The exercise uses revised accounts and is retrospective, not point-in-time.\n"
     )
     for _, r in comparison.iterrows():
         parts.append(
@@ -339,7 +343,7 @@ The project reproduces Golez and Koudijs (2025) and, as the consultation-agreed 
     )
     parts.append("\n\\section{Data validation}\n" + tex_escape(quality["caption"]))
     parts.append(
-        "\n\\section{Generated results}\nAll numerical results, captions containing estimates, tables and figures below are generated from pipeline artifacts. The aggregate-market forecast on the authors' long series is the single-series form of the agreed extension; the sector forecasts extend it across stock classifications.\n"
+        "\n\\section{Generated results}\nAll numerical results, captions containing estimates, tables and figures below are generated from pipeline artifacts. Sector ER Tracker is the agreed extension. Sector and aggregate-market forecasts are supplementary analyses.\n"
     )
     smooth = json.loads((OUT / "diagnostics/history.json").read_text())["smoothing"]
     parts.append(
@@ -398,7 +402,17 @@ The project reproduces Golez and Koudijs (2025) and, as the consultation-agreed 
             ]
         if path == FORECAST / "metrics.csv":
             f = f[f.model == "Payout interaction"][
-                ["scope", "portfolio", "benchmark", "first_target", "last_target", "n_years", "r2_oos", "lower", "upper"]
+                [
+                    "scope",
+                    "portfolio",
+                    "benchmark",
+                    "first_target",
+                    "last_target",
+                    "n_years",
+                    "r2_oos",
+                    "lower",
+                    "upper",
+                ]
             ]
         if path.name == "checks.csv":
             for column in ["observed", "tolerance"]:
@@ -519,7 +533,7 @@ def notebook():
     PUBLIC.mkdir(parents=True, exist_ok=True)
     cells = [
         nbformat.v4.new_markdown_cell(
-            "# Equity duration: a reproducible data tour\n\nThis notebook reads cleaned pipeline artifacts, explains their units and checks, and traces the companion Sector ER Tracker analysis; the agreed Sector PayoutForecast results are in the report. It does not display individual licensed stock records."
+            "# Equity duration: a reproducible data tour\n\nThis notebook reads cleaned pipeline artifacts, explains their units and checks, and traces the agreed Sector ER Tracker analysis; supplementary forecasting results are in the report and tracker dashboard. It does not display individual licensed stock records."
         ),
         nbformat.v4.new_code_cell(
             """from pathlib import Path

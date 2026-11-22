@@ -1,6 +1,6 @@
 """Sector PayoutForecast: out-of-sample return forecasts by stock classification.
 
-The consultation-agreed extension asks whether the dividend-price ratio and the
+This supplementary analysis asks whether the dividend-price ratio and the
 payout ratio forecast next-year real returns, and whether that differs across
 stock classifications (industries, payout groups within industries and
 market-wide payout sorts). For every classification in the annual sector
@@ -15,13 +15,13 @@ A pooled version fits the same models jointly on all within-industry payout
 sleeves with one intercept per sleeve, so the cross-sectional payout variation
 the paper relies on enters the slope estimates. Forecast accuracy is scored on
 identical target years for all models of a classification. Intervals come from a
-paired circular moving-block bootstrap of annual losses; they condition on the
+paired calendar-aware stationary bootstrap of annual losses; they condition on the
 fitted forecasts and are descriptive, not a nested-model significance test.
 
 An in-sample pooled regression reports the interaction coefficient d with
-year-clustered standard errors. The paper's mechanism predicts d < 0: dividend
-yields should forecast returns more strongly when payout is low. Settings live in
-config/sector_forecast.json and were committed before the results were produced.
+year-clustered standard errors. A negative interaction is a motivated hypothesis,
+not a direct replication of the paper's decomposition. Settings live in
+config/sector_forecast.json; the calendar-gap correction follows review.
 """
 
 import json
@@ -31,6 +31,7 @@ import pandas as pd
 
 from ..common import ROOT, sha256, write_json
 from .data import RESULTS, config as sector_config
+from .estimate import stationary_indices
 
 CONFIG = ROOT / "config/sector_forecast.json"
 DIRECTORY = RESULTS / "forecast"
@@ -55,6 +56,8 @@ ARTIFACTS = [
 
 def load_config():
     cfg = json.loads(CONFIG.read_text())
+    if cfg["bootstrap_method"] != "stationary_calendar":
+        raise ValueError("Unsupported forecast bootstrap method")
     cfg["evaluation_end"] = sector_config()["annual_end_year"]
     return cfg
 
@@ -63,8 +66,8 @@ def features(annual):
     """One row per classification and origin year t, with the outcome in t+1.
 
     The payout ratio of year t is fixed at January formation from earlier
-    accounting years, and dp is measured at the end of year t, so both are known
-    at the forecast origin. Pairs never bridge missing years or broken segments.
+    accounting years, and dp is measured at the end of year t, so their nominal dates precede the target. Revised accounting and portfolio
+    reconstruction prevent claiming real-time availability. Pairs never bridge missing years or broken segments.
     """
     rows = []
     for key, g in annual.groupby(KEYS, sort=True):
@@ -170,13 +173,19 @@ def forecast(data, cfg):
     return pd.DataFrame(rows)
 
 
-def bootstrap_indices(n, cfg):
-    rng = np.random.default_rng(cfg["bootstrap_seed"])
-    block = min(cfg["bootstrap_block_years"], n)
-    starts = rng.integers(0, n, size=(cfg["bootstrap_draws"], int(np.ceil(n / block))))
-    return ((starts[:, :, None] + np.arange(block)) % n).reshape(
-        cfg["bootstrap_draws"], -1
-    )[:, :n]
+def bootstrap_indices(years, cfg):
+    """Resample paired losses; observed gaps and the sample boundary restart blocks."""
+    years = np.asarray(years, dtype=int)
+    if not len(years) or np.any(np.diff(years) <= 0):
+        raise ValueError("Bootstrap years must be nonempty, unique and increasing")
+    if cfg["bootstrap_block_years"] < 1 or cfg["bootstrap_draws"] < 1:
+        raise ValueError("Bootstrap block length and draw count must be positive")
+    return stationary_indices(
+        years,
+        cfg["bootstrap_draws"],
+        cfg["bootstrap_block_years"],
+        np.random.default_rng(cfg["bootstrap_seed"]),
+    )
 
 
 def score(ledger, cfg):
@@ -195,7 +204,7 @@ def score(ledger, cfg):
         )
         if loss.empty:
             continue
-        idx = bootstrap_indices(len(loss), cfg)
+        idx = bootstrap_indices(loss.index.to_numpy(), cfg)
         for model, benchmark in [
             ("Dividend yield", "Historical mean"),
             ("Payout interaction", "Historical mean"),
@@ -216,6 +225,19 @@ def score(ledger, cfg):
                     "first_target": int(loss.index.min()),
                     "last_target": int(loss.index.max()),
                     "n_years": len(loss),
+                    "missing_target_years": ", ".join(
+                        map(
+                            str,
+                            sorted(
+                                set(
+                                    range(
+                                        int(loss.index.min()), int(loss.index.max()) + 1
+                                    )
+                                )
+                                - set(loss.index)
+                            ),
+                        )
+                    ),
                     "n_forecasts": int((g.model == model).sum()),
                     "rmse_pp": float(np.sqrt(m.sum() / (g.model == model).sum()) * 100),
                     "r2_oos": float(1 - m.sum() / b.sum()),
@@ -227,7 +249,7 @@ def score(ledger, cfg):
 
 
 def mechanism(data):
-    """Full-sample pooled test of the paper's sign: dp slope falls with payout."""
+    """Full-sample pooled test of the hypothesized negative payout interaction."""
     import statsmodels.formula.api as smf
 
     pooled = data[(data.industry_id >= 1) & data.portfolio.isin(["Low", "High"])]
@@ -258,7 +280,7 @@ def mechanism(data):
                 "n_years": int(pooled.target_year.nunique()),
                 "first_target": int(pooled.target_year.min()),
                 "last_target": int(pooled.target_year.max()),
-                "paper_predicted_sign": "negative" if label == "dp x payout" else "",
+                "hypothesized_sign": "negative" if label == "dp x payout" else "",
             }
         )
     return pd.DataFrame(rows)
@@ -327,8 +349,8 @@ def figure(metrics, directory):
     fig, ax = plt.subplots(figsize=(8, 0.28 * len(m) + 1.2))
     y = np.arange(len(m))
     ax.axvline(0, color="#404040", lw=0.8)
-    ax.hlines(y, m.lower.clip(lower=-1.5), m.upper, color="#929995", lw=2)
-    ax.plot(m.r2_oos.clip(lower=-1.5), y, "o", color="#1F6F5F")
+    ax.hlines(y, m.lower, m.upper, color="#929995", lw=2)
+    ax.plot(m.r2_oos, y, "o", color="#1F6F5F")
     ax.set_yticks(y, m.label, fontsize=7)
     ax.set_xlabel("Out-of-sample R² of payout interaction vs historical mean")
     ax.invert_yaxis()
