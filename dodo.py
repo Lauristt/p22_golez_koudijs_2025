@@ -418,6 +418,7 @@ def task_site():
         ],
         "targets": [
             "docs/index.html",
+            *[f"docs/sector/forecast/{name}" for name in FORECAST_ARTIFACTS],
             "docs/review/index.html",
             "docs/review/replication/index.html",
             "docs/review/replication/provenance/latest.json",
@@ -570,6 +571,8 @@ def task_sector():
             str(cache_dir() / "sources.json"),
             str(cache_dir() / "industry.txt"),
             "src/p22/sector/report.py",
+            "src/p22/sector/forecast_review.py",
+            *[FORECAST / name for name in FORECAST_ARTIFACTS],
             "src/p22/extension_report.py",
             "config/sector.json",
         ],
@@ -583,7 +586,12 @@ def task_sector():
                 "figures/sector_comparison.png",
             ]
         ],
-        "task_dep": ["sector_estimate", "sector_robustness", "data_quality"],
+        "task_dep": [
+            "sector_estimate",
+            "sector_robustness",
+            "data_quality",
+            "sector_forecast",
+        ],
     }
 
 
@@ -617,7 +625,7 @@ def local_task(action, dependencies, targets, task_dep=()):
 
 
 def task_sector_forecast():
-    """Agreed extension: out-of-sample return forecasts by stock classification."""
+    """Supplementary out-of-sample forecasts using the tracker portfolios."""
     from p22.sector.forecast import build
     from p22.sector.data import RESULTS
 
@@ -625,6 +633,7 @@ def task_sector_forecast():
         build,
         [
             "src/p22/sector/forecast.py",
+            "src/p22/sector/estimate.py",
             "src/p22/extension_report.py",
             "config/sector_forecast.json",
             RESULTS / "annual.csv",
@@ -873,7 +882,9 @@ def task_snapshot():
             str(LOCK),
             *[str(DATA / name) for name in files],
         ],
-        "uptodate": [False],  # Also detect newly added raw files on otherwise idle builds.
+        "uptodate": [
+            False
+        ],  # Also detect newly added raw files on otherwise idle builds.
         "targets": [str(OUT.parent / "snapshot_verification.json")],
         "task_dep": ["fetch", "sector_cash", "wrds_pull", "update_data"],
     }

@@ -102,7 +102,10 @@ def test_pooled_model_uses_one_intercept_per_sleeve_and_excludes_all_portfolios(
     assert set(pooled.portfolio) == {"Low", "High"}
     year = 2005
     sleeves = f[f.portfolio.isin(["Low", "High"]) & (f.industry_id >= 1)]
-    train, test = sleeves[sleeves.target_year < year], sleeves[sleeves.target_year == year]
+    train, test = (
+        sleeves[sleeves.target_year < year],
+        sleeves[sleeves.target_year == year],
+    )
     label = lambda d: d.industry_id.astype(str) + "|" + d.portfolio  # noqa: E731
     names = sorted(label(train).unique())
 
@@ -117,9 +120,12 @@ def test_pooled_model_uses_one_intercept_per_sleeve_and_excludes_all_portfolios(
         .forecast
     )
     want = pd.Series(
-        np.asarray(expected), index=pd.MultiIndex.from_frame(test[["industry_id", "portfolio"]])
+        np.asarray(expected),
+        index=pd.MultiIndex.from_frame(test[["industry_id", "portfolio"]]),
     )
-    assert got.sort_index().to_numpy() == pytest.approx(want.sort_index().to_numpy(), abs=1e-10)
+    assert got.sort_index().to_numpy() == pytest.approx(
+        want.sort_index().to_numpy(), abs=1e-10
+    )
 
 
 def test_too_little_history_produces_no_forecast():
@@ -149,7 +155,14 @@ def test_r2_is_one_minus_loss_ratio_with_pooled_losses_summed_by_year():
             ]
             for _ in range(2)  # two sleeves per year
         ],
-        columns=["scope_id", "scope", "scope_portfolio", "model", "target_year", "error"],
+        columns=[
+            "scope_id",
+            "scope",
+            "scope_portfolio",
+            "model",
+            "target_year",
+            "error",
+        ],
     )
     m = score(ledger, CFG).set_index(["model", "benchmark"])
     assert m.loc[("Dividend yield", "Historical mean"), "r2_oos"] == pytest.approx(0.75)
@@ -163,3 +176,75 @@ def test_mechanism_recovers_a_negative_interaction():
     f = features(annual(seed=3, industries=range(1, 13), interaction=-2.0))
     row = mechanism(f).set_index("term").loc["dp x payout"]
     assert row.coefficient < 0 and row.upper < 0
+
+
+def test_bootstrap_restarts_at_calendar_gaps_and_sample_end(monkeypatch):
+    from p22.sector.forecast import bootstrap_indices
+
+    class ControlledRng:
+        """Continue whenever possible, restart at the last observation otherwise."""
+
+        def __init__(self):
+            self.first = True
+
+        def integers(self, n, size):
+            value = 0 if self.first else n - 1
+            self.first = False
+            return np.full(size, value)
+
+        def random(self, size):
+            return np.zeros(size)
+
+    monkeypatch.setattr(np.random, "default_rng", lambda seed: ControlledRng())
+    indices = bootstrap_indices([2008, 2009, 2024, 2025], CFG)
+    # 2009 cannot continue to 2024; 2025 cannot wrap to 2008.
+    assert np.all(indices == np.array([0, 1, 3, 3]))
+
+
+def test_bootstrap_retains_short_runs_and_is_reproducible():
+    from p22.sector.forecast import bootstrap_indices
+
+    years = [1996, 1997, 2009, 2024, 2025]
+    indices = bootstrap_indices(years, CFG)
+    assert set(indices.ravel()) == set(range(len(years)))
+    assert np.array_equal(indices, bootstrap_indices(years, CFG))
+    with pytest.raises(ValueError, match="increasing"):
+        bootstrap_indices([2009, 2008], CFG)
+
+
+def test_dashboard_preserves_scores_full_industry_names_and_missing_years():
+    from p22.sector.forecast_review import forecast_section
+
+    metrics = pd.DataFrame(
+        [
+            dict(
+                scope_id=sid,
+                scope=scope,
+                portfolio=portfolio,
+                model="Payout interaction",
+                benchmark=benchmark,
+                first_target=1996,
+                last_target=2025,
+                n_years=16,
+                n_forecasts=16,
+                rmse_pp=19.123,
+                r2_oos=-0.045,
+                lower=-0.229,
+                upper=0.049,
+                missing_target_years="2010, 2011",
+            )
+            for sid, scope, portfolio in [(-99, POOLED, "Pooled"), (7, "Telcm", "Low")]
+            for benchmark in ["Historical mean", "Dividend yield"]
+        ]
+    )
+    reference = pd.DataFrame(
+        [{"industry_code": "Telcm", "industry_name": "Telecommunications"}]
+    )
+    html = forecast_section(metrics, CFG, reference)
+    assert "Telecommunications · Low" in html
+    assert "2010, 2011" in html
+    assert "[-0.229, 0.049]" in html and "19.123" in html
+    assert "pseudo-out-of-sample" in html
+    assert "Sector ER Tracker remains the agreed extension" in html
+    assert 'id="forecast-scope"' in html
+    assert "forecast/metrics.csv" in html
