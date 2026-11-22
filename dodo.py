@@ -16,6 +16,10 @@ from p22.sector.forecast import (
     ARTIFACTS as FORECAST_ARTIFACTS,
     DIRECTORY as FORECAST,
 )
+from p22.sector.forecast_robustness import (
+    ARTIFACTS as ROBUST_ARTIFACTS,
+    DIRECTORY as ROBUST,
+)
 
 DOIT_CONFIG = {
     "backend": "sqlite3",
@@ -643,6 +647,30 @@ def task_sector_forecast():
     )
 
 
+def task_sector_forecast_robustness():
+    """Clark-West tests, Campbell-Thompson restrictions, economic value, start years."""
+    from p22.sector.forecast_robustness import build
+    from p22.update_data import RAW_GOYAL
+
+    return local_task(
+        build,
+        [
+            "src/p22/sector/forecast_robustness.py",
+            "src/p22/sector/forecast.py",
+            "src/p22/sector/estimate.py",
+            "src/p22/update_data.py",
+            "config/sector_forecast.json",
+            "config/sector_forecast_robustness.json",
+            "config/update_sources.json",
+            RAW_GOYAL,
+            FORECAST / "features.csv",
+            FORECAST / "forecasts.csv",
+        ],
+        [ROBUST / n for n in ROBUST_ARTIFACTS],
+        ["sector_forecast"],
+    )
+
+
 def task_sector_robustness():
     """Add the two-state VAR forecasting-specification sensitivity."""
     from p22.sector.robustness import build
@@ -768,6 +796,7 @@ def task_final_report():
         UPDATE / "figures/figure_3.png",
         *[DIRECTORY / n for n in ARTIFACTS],
         *[FORECAST / n for n in FORECAST_ARTIFACTS],
+        *[ROBUST / n for n in ROBUST_ARTIFACTS],
     ]
     return local_task(
         report,
@@ -777,7 +806,14 @@ def task_final_report():
             REPORT / "report.pdf",
             REPORT / "artifact_manifest.json",
         ],
-        ["replicate", "cross_update", "sector", "sector_forecast", "data_quality"],
+        [
+            "replicate",
+            "cross_update",
+            "sector",
+            "sector_forecast",
+            "sector_forecast_robustness",
+            "data_quality",
+        ],
     )
 
 
