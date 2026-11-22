@@ -21,3 +21,7 @@ January portfolios use lagged capitalization and accounting for the prior calend
 `robustness.py` adds a two-state VAR with lagged dividend growth. This is specification sensitivity, not a separate significance test. `data_quality.py` evaluates predeclared numerical gates on actual data and produces a coverage/reconciliation figure and table. `cross_update.py` compares rebuilt portfolios with authors' portfolios on overlapping years; discrepancies remain visible and are not claimed as exact replication.
 
 See the generated report and website for current results, coverage and uncertainty.
+
+## Supplementary forecast evaluation
+
+The dashboard adds expanding-window forecasts using the same annual industry/payout portfolios. This supplements Sector ER Tracker, the agreed extension. Scores compare next-year real log-return forecasts with the historical mean and dividend yield on common portfolio-years. The paired stationary bootstrap restarts at calendar gaps and sample endpoints; short runs remain eligible. Settings and the post-review correction are recorded in `config/sector_forecast.json`. Revised accounting and retrospective portfolio formation prevent a real-time forecasting claim.

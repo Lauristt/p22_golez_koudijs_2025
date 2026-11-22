@@ -3,6 +3,7 @@
 The agreed extension is **Sector ER Tracker**, confirmed by the team on November 18, 2026. It helps an equity researcher distinguish payout-related valuation patterns from industry composition and estimation noise.
 
 - [Sector ER Tracker](sector/index.html)
+- [Supplementary forecast evaluation](sector/index.html#forecast-evaluation)
 - [Complete generated LaTeX report](report/report.pdf)
 - [Replicated exhibits](review/replication/index.html)
 - [Data-validation evidence](quality/checks.html)
