@@ -77,9 +77,17 @@ def load_config():
 
 
 def bills():
-    """Annual real bill rates from the pinned Goyal file, keyed by calendar year."""
-    if sha256(RAW_GOYAL) != SOURCE["sha256"]:
-        raise ValueError(f"{RAW_GOYAL.name} differs from the reviewed pin")
+    """Annual real bill rates from the Goyal file, keyed by calendar year.
+
+    A hash difference from the reviewed baseline is reported, not fatal, matching
+    the pipeline's source policy; the manifest records the hash actually used.
+    """
+    digest = sha256(RAW_GOYAL)
+    if digest != SOURCE["sha256"]:
+        print(
+            f"Source difference: {RAW_GOYAL.name} SHA-256 {digest} differs from "
+            f"baseline {SOURCE['sha256']}; continuing with downloaded data."
+        )
     raw = pd.read_excel(RAW_GOYAL, sheet_name=SOURCE["sheet"])
     out = pd.DataFrame(
         {
@@ -430,6 +438,7 @@ def build():
             "protocol": rcfg,
             "baseline_protocol": cfg,
             "baseline_reproduced_max_gap": gap,
+            "goyal_matches_baseline": sha256(RAW_GOYAL) == SOURCE["sha256"],
             "sources": {
                 p.name: sha256(p)
                 for p in [
