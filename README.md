@@ -65,7 +65,7 @@ A pooled model fits the within-industry Low/High sleeves jointly with sleeve int
 **Forecast robustness** (`uv run doit sector_forecast_robustness`, settings in `config/sector_forecast_robustness.json`) asks whether the null result depends on how forecasts are scored:
 
 - *Clark–West (2007) tests.* One-sided MSPE-adjusted tests for each nested comparison correct for the estimation noise that penalizes the larger model. Benjamini–Hochberg q-values account for testing 44 overlapping classifications.
-- *Campbell–Thompson (2008) restrictions.* A wrong-sign effective dp slope falls back to the historical mean, and forecasts are floored at an ex-ante real bill rate (year-end T-bill yield less that year's inflation, from the pinned Goyal file).
+- *Campbell–Thompson (2008) restrictions.* A wrong-sign effective dp slope falls back to the historical mean, and forecasts are floored at an ex-ante real bill rate (year-end T-bill yield less that year's inflation, from the Goyal annual file).
 - *Economic value.* A mean-variance investor (risk aversion 3, weight in [0, 1.5]) splits between each portfolio and real bills. The certainty-equivalent gain over the historical-mean investor is in percentage points per year, with no transaction costs.
 - *Evaluation start.* Expanding-window forecasts do not depend on the first scored year, so one ledger is scored from 1991, 1996, 2001, 2006 and 2011, and every start is reported. The build checks that this ledger reproduces the baseline forecasts exactly.
 

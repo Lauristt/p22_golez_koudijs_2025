@@ -191,3 +191,25 @@ def test_report_captions_read_generated_outputs(tmp_path, monkeypatch):
     )
     assert f"first scored years {min(RCFG['start_years'])}-" in text
     assert "over 6 classifications" in submission.start_years_caption()
+
+
+def test_changed_goyal_bytes_are_reported_and_used(tmp_path, monkeypatch, capsys):
+    from p22.sector import forecast_robustness as module
+
+    path = tmp_path / "Data2025.xlsx"
+    pd.DataFrame(
+        {
+            "yyyy": [2000, 2001],
+            "tbl": [0.05, 0.02],
+            "Rfree": [0.06, 0.03],
+            "infl": [0.03, 0.01],
+        }
+    ).to_excel(path, sheet_name="Annual", index=False)
+    monkeypatch.setattr(module, "RAW_GOYAL", path)
+    monkeypatch.setattr(module, "SOURCE", {"sha256": "0" * 64, "sheet": "Annual"})
+    rates = module.bills()
+    assert "Source difference" in capsys.readouterr().out
+    assert rates.loc[2000, "exante_log_real"] == pytest.approx(
+        math.log1p(0.05) - math.log1p(0.03)
+    )
+    assert rates.loc[2001, "realized_real"] == pytest.approx(1.03 / 1.01 - 1)
