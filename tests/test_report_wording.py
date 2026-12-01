@@ -49,3 +49,30 @@ def test_unavailable_forecasts_do_not_claim_a_winner():
     assert "unavailable" in forecast_caption(metrics)
     metrics.loc[0, "rmse_log_pp"] = float("inf")
     assert "unavailable" in forecast_caption(metrics)
+
+
+@pytest.mark.parametrize(
+    "passed,changed,missing,unexpected,expected",
+    [
+        (True, [], [], [], "All 257 baseline input files match"),
+        (False, ["a", "b"], ["c"], [], "2 of 257 baseline files have changed bytes"),
+        (False, [], ["c"], ["d"], "0 of 257 baseline files have changed bytes"),
+    ],
+)
+def test_source_comparison_wording(passed, changed, missing, unexpected, expected):
+    from p22.submission import source_comparison_statement
+
+    result = source_comparison_statement(
+        dict(
+            passed=passed,
+            checked_files=257,
+            changed=changed,
+            missing=missing,
+            unexpected=unexpected,
+        )
+    )
+    assert expected in result
+    if not passed:
+        assert f"{len(missing)} baseline files are missing" in result
+        assert f"{len(unexpected)} additional files are present" in result
+        assert "do not by themselves establish changed observations" in result

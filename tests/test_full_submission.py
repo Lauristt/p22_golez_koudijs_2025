@@ -83,6 +83,8 @@ def test_full_submission_with_fresh_output_and_relocated_data(tmp_path):
         assert (tmp_path / "docs/sector/forecast" / name).is_file()
 
     assert json.loads((output / "snapshot_verification.json").read_text())["passed"]
+    assert "Source comparison: 0 changed" in result.stdout
+    assert "baseline input files match" in (output / "report/report.tex").read_text()
     repeat = subprocess.run(
         [sys.executable, "-m", "doit"],
         cwd=tmp_path,
@@ -114,3 +116,9 @@ def test_full_submission_with_fresh_output_and_relocated_data(tmp_path):
     assert cpi.relative_to(raw).as_posix() in report["changed"]
     assert "authors/README.txt" in report["missing"]
     assert (output / "report/report.pdf").is_file()
+
+    assert "Source comparison: 1 changed, 1 missing" in drift.stdout
+    tex = (output / "report/report.tex").read_text()
+    assert "1 of " in tex and "baseline files have changed bytes" in tex
+    assert "1 baseline files are missing" in tex
+    assert "baseline input files match" not in tex

@@ -46,3 +46,5 @@ Run `uv run doit snapshot_candidate` to write a separate candidate manifest. Rev
 ## Current source availability
 
 `config/source_availability.json` records the November 18, 2026 check: monthly stocks through September 2026, S&P 500 monthly index through December 2025, SPX options through August 2025, and no accessible 2026 OptionMetrics table. No credentials or individual source records are recorded there.
+
+The comparison summary is visible in the ordinary build log. The generated report includes baseline agreement or counts of changed, missing and additional files, derived from `snapshot_verification.json`; changing that JSON triggers report regeneration. Both `snapshot` and `snapshot_verify` write this same file, so the last command replaces the previous comparison. The JSON describes byte agreement, not which command ran or whether scientific validation passed.
