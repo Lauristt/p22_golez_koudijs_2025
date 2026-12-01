@@ -738,6 +738,7 @@ def task_final_report():
 
     dependencies = [
         "src/p22/submission.py",
+        OUT.parent / "snapshot_verification.json",
         *table_targets(TABLES),
         *VALIDATION,
         QUALITY / "summary.json",
@@ -777,7 +778,14 @@ def task_final_report():
             REPORT / "report.pdf",
             REPORT / "artifact_manifest.json",
         ],
-        ["replicate", "cross_update", "sector", "sector_forecast", "data_quality"],
+        [
+            "replicate",
+            "cross_update",
+            "sector",
+            "sector_forecast",
+            "data_quality",
+            "snapshot",
+        ],
     )
 
 
@@ -871,6 +879,7 @@ def task_snapshot():
     from p22.snapshot import compare, LOCK
 
     return {
+        "verbosity": 2,
         "actions": [
             (compare, [], {"destination": OUT.parent / "snapshot_verification.json"})
         ],
