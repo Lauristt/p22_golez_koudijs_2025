@@ -1,4 +1,4 @@
-"""Build the full submission from no outputs using a copied, verified licensed snapshot."""
+"""Test full builds from a restored snapshot and with informational source drift."""
 
 import json
 import os
@@ -16,7 +16,7 @@ AVAILABLE = all((DATA / name).exists() for name in LOCK)
 
 @pytest.mark.skipif(
     not AVAILABLE,
-    reason="Full licensed snapshot not available; public CI runs synthetic science tests",
+    reason="Licensed snapshot unavailable; public CI runs synthetic science tests",
 )
 def test_full_submission_with_fresh_output_and_relocated_data(tmp_path):
     for name in ["src", "config", "docs_src", "assets"]:
@@ -83,6 +83,8 @@ def test_full_submission_with_fresh_output_and_relocated_data(tmp_path):
         assert (tmp_path / "docs/sector/forecast" / name).is_file()
 
     assert json.loads((output / "snapshot_verification.json").read_text())["passed"]
+    assert "Source comparison: 0 changed" in result.stdout
+    assert "baseline input files match" in (output / "report/report.tex").read_text()
     repeat = subprocess.run(
         [sys.executable, "-m", "doit"],
         cwd=tmp_path,
@@ -95,3 +97,28 @@ def test_full_submission_with_fresh_output_and_relocated_data(tmp_path):
         ".  snapshot",
         ".  accept",
     }
+
+    # A harmless byte change and an absent legacy auxiliary file must not block
+    # the full build. The strict bundle route above still verifies the baseline.
+    cpi = next(raw.glob("sector/*/cpi.csv"))
+    cpi.write_bytes(cpi.read_bytes() + b"\n")
+    (raw / "authors/README.txt").unlink()
+    drift = subprocess.run(
+        [sys.executable, "-m", "doit"],
+        cwd=tmp_path,
+        env=env,
+        text=True,
+        capture_output=True,
+    )
+    assert drift.returncode == 0, drift.stdout[-12000:] + drift.stderr[-12000:]
+    report = json.loads((output / "snapshot_verification.json").read_text())
+    assert not report["passed"]
+    assert cpi.relative_to(raw).as_posix() in report["changed"]
+    assert "authors/README.txt" in report["missing"]
+    assert (output / "report/report.pdf").is_file()
+
+    assert "Source comparison: 1 changed, 1 missing" in drift.stdout
+    tex = (output / "report/report.tex").read_text()
+    assert "1 of " in tex and "baseline files have changed bytes" in tex
+    assert "1 baseline files are missing" in tex
+    assert "baseline input files match" not in tex
