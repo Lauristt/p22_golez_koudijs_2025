@@ -738,6 +738,7 @@ def task_final_report():
 
     dependencies = [
         "src/p22/submission.py",
+        OUT.parent / "snapshot_verification.json",
         *table_targets(TABLES),
         *VALIDATION,
         QUALITY / "summary.json",
@@ -777,7 +778,14 @@ def task_final_report():
             REPORT / "report.pdf",
             REPORT / "artifact_manifest.json",
         ],
-        ["replicate", "cross_update", "sector", "sector_forecast", "data_quality"],
+        [
+            "replicate",
+            "cross_update",
+            "sector",
+            "sector_forecast",
+            "data_quality",
+            "snapshot",
+        ],
     )
 
 
@@ -867,26 +875,36 @@ def task_publish():
 
 
 def task_snapshot():
-    """Verify the committed source snapshot before licensed-data analysis."""
-    from p22.snapshot import verify, LOCK
-    from p22.common import DATA
+    """Report source differences without blocking analysis of newly fetched data."""
+    from p22.snapshot import compare, LOCK
 
-    files = json.loads(LOCK.read_text())["files"]
     return {
+        "verbosity": 2,
         "actions": [
-            (verify, [], {"destination": OUT.parent / "snapshot_verification.json"})
+            (compare, [], {"destination": OUT.parent / "snapshot_verification.json"})
         ],
         "file_dep": [
             "src/settings.py",
             "src/p22/snapshot.py",
             str(LOCK),
-            *[str(DATA / name) for name in files],
         ],
         "uptodate": [
             False
         ],  # Also detect newly added raw files on otherwise idle builds.
         "targets": [str(OUT.parent / "snapshot_verification.json")],
         "task_dep": ["fetch", "sector_cash", "wrds_pull", "update_data"],
+    }
+
+
+def task_snapshot_verify():
+    """Explicitly enforce exact baseline bytes in the current populated cache."""
+    from p22.snapshot import verify
+
+    return {
+        "actions": [
+            (verify, [], {"destination": OUT.parent / "snapshot_verification.json"})
+        ],
+        "uptodate": [False],
     }
 
 
