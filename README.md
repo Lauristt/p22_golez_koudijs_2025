@@ -60,6 +60,15 @@ A pooled model fits the within-industry Low/High sleeves jointly with sleeve int
 
 `uv run doit sector_forecast` generates the analysis; `uv run doit` builds the integrated dashboard and report. Settings are committed in `config/sector_forecast.json`. Paired stationary-bootstrap intervals use expected block length five years and restart at calendar gaps and sample endpoints, retaining short runs. This corrects the initial circular row-based bootstrap after review; it is not an ex-ante claim. Models are not refitted per draw, and the intervals are descriptive rather than a formal nested-model test. Revised accounts and retrospective portfolio formation make this pseudo-out-of-sample, not a real-time backtest.
 
+**Forecast robustness** (`uv run doit sector_forecast_robustness`, settings in `config/sector_forecast_robustness.json`) asks whether the null result depends on how forecasts are scored:
+
+- *Clark–West (2007) tests.* One-sided MSPE-adjusted tests for each nested comparison correct for the estimation noise that penalizes the larger model. Benjamini–Hochberg q-values account for testing 44 overlapping classifications.
+- *Campbell–Thompson (2008) restrictions.* A wrong-sign effective dp slope falls back to the historical mean, and forecasts are floored at an ex-ante real bill rate (year-end T-bill yield less that year's inflation, from the Goyal annual file).
+- *Economic value.* A mean-variance investor (risk aversion 3, weight in [0, 1.5]) splits between each portfolio and real bills. The certainty-equivalent gain over the historical-mean investor is in percentage points per year, with no transaction costs.
+- *Evaluation start.* Expanding-window forecasts do not depend on the first scored year, so one ledger is scored from 1991, 1996, 2001, 2006 and 2011, and every start is reported. The build checks that this ledger reproduces the baseline forecasts exactly.
+
+The report caption is generated from these outputs.
+
 Tests cover independent OLS calculations, training-only centering, future-data perturbations, common scoring samples, and calendar gaps. Null results are retained. The aggregate-market forecast on the authors' long series remains a sensitivity appendix. Neither forecasting exercise replaces Sector ER Tracker as the agreed extension.
 
 ## What Sector ER Tracker is for
