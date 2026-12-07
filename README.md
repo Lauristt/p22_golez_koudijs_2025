@@ -6,6 +6,17 @@ Team: Yuting Li (Lauristt), Yiyao Wang (PriscillaWyy), Gary Miao (garymmmjw), an
 
 **[View the published ChartBook website](https://lauristt.github.io/p22-equity-duration-site/index.html)** — replication results, the extension, data documentation, and the generated report.
 
+## Explore the results
+
+ChartBook and Sector ER Tracker are parts of the **same website**:
+
+- [Sector ER Tracker](https://lauristt.github.io/p22-equity-duration-site/sector/) — industry estimates and payout comparisons.
+- [Forecast evaluation](https://lauristt.github.io/p22-equity-duration-site/sector/#forecast-evaluation) — supplementary forecasts and downloadable evidence.
+- [Statistical tests](https://lauristt.github.io/p22-equity-duration-site/sector/#forecast-robustness) — predictive-accuracy tests and robustness tables.
+- [Replication exhibits](https://lauristt.github.io/p22-equity-duration-site/review/replication/index.html) and [complete report](https://lauristt.github.io/p22-equity-duration-site/report/report.pdf).
+
+GitHub Pages shows the **last published build**. Merging source changes does not automatically update it. New sections on a review branch become public only after explicit publication; preview that branch locally first.
+
 ## Build the complete submission
 
 Requires Git, [uv](https://docs.astral.sh/uv/), Python 3.12, and a TeX distribution providing `pdflatex` and standard packages (`booktabs`, `longtable`, `pdflscape`, `lmodern`, `hyperref`). TeX Live works on Linux/Windows; MacTeX works on macOS. Fresh retrieval needs your own WRDS access to CRSP, Compustat, CCM and OptionMetrics. Exact replay needs authorized access to the reviewed private snapshot described below. No credentials or licensed input files are shipped.
@@ -22,9 +33,13 @@ uv run doit checks
 uv run python src/serve_review.py
 ```
 
-Open <http://127.0.0.1:8000/> for ChartBook, `/sector/` for the agreed extension, and `/report/report.pdf` for the complete generated report. Nothing depends on the original author's local filesystem. For pip users: create a Python 3.12 virtual environment, install `requirements.txt`, and run `doit`.
+### Preview locally
+
+After the server command above, open [ChartBook](http://127.0.0.1:8000/), [Sector ER Tracker](http://127.0.0.1:8000/sector/), [forecast evaluation](http://127.0.0.1:8000/sector/#forecast-evaluation), [statistical tests](http://127.0.0.1:8000/sector/#forecast-robustness), or [the report](http://127.0.0.1:8000/report/report.pdf). These addresses serve your local build, not GitHub Pages. Nothing depends on the original author's local filesystem. For pip users: create a Python 3.12 virtual environment, install `requirements.txt`, and run `doit`.
 
 The default `doit` target is `submission`: fetch → clean → replicate/update/extend → enforce validation → generate LaTeX/PDF and execute the notebook → stage aggregate publication outputs → build ChartBook. A repeat run skips unchanged analytical tasks; source comparisons and acceptance checks still run. `uv run doit site` builds the same full review site. With no WRDS access, `uv run doit replicate checks` runs the public original-sample replication and tests, but is **not** the complete submission. CI runs independent offline tests and registry checks in one job, and live-source replication/acceptance plus integration tests in another. A source outage fails the replication job while allowing the offline tests to report their results.
+
+**Choose the reproduction mode before building.** Fresh retrieval requires your own subscriptions and may reflect vendor revisions. Exact replay requires the reviewed snapshot through an authorized channel; the repository does not download or grant access to that private bundle. Follow [the snapshot restore instructions](SOURCE_SNAPSHOTS.md#reproduce-the-reviewed-release) before `doit` for that route. Fixed dates alone cannot guarantee identical bytes across different input vintages or software/TeX environments.
 
 Fresh retrieval builds with the downloaded data even when their hashes differ from the reviewed baseline. Differences are reported in `OUTPUT_DIR/snapshot_verification.json`, including baseline and current hashes. This report does not assert that observations changed: ordering or serialization can also change file bytes. For optional exact replay and refreshing an existing cache, see [Source snapshots](SOURCE_SNAPSHOTS.md).
 
