@@ -106,3 +106,15 @@ Retain `.cruft.json`, which records initialization with `cruft create https://gi
 The source repository remains private. The generated site is published separately as the [Equity Duration ChartBook](https://lauristt.github.io/p22-equity-duration-site/index.html) from the public `Lauristt/p22-equity-duration-site` repository. After building and inspecting locally, run `uv run doit publish` with Git/gh authentication to update only its `gh-pages` branch. No WRDS credentials are needed in GitHub Actions, and no raw caches are uploaded. Publication is explicit, never part of an ordinary build. The implementation from PR #4 has been merged into `main`, which is the default branch for the build instructions above. Future substantive changes should use separate branches and teammate-reviewed pull requests; the rubric grades the `main` snapshot at the submission cutoff. Do not rewrite shared history or overwrite a teammate's Git identity.
 
 [Sector methodology](docs_src/sector_methodology.md)
+
+### Publish and verify current results
+
+After teammate review and merging, build the latest `main` with `uv run doit` and inspect the tracker’s **Forecast evaluation** and **Statistical tests** sections. The latter exposes all four robustness checks and complete aggregate CSV downloads. Calculations are unchanged by the presentation layer; individual licensed rows remain private.
+
+Run `uv run doit publish` to update the separate public site. A source merge alone does not deploy it. The build creates `site_release.json` with the source commit, a tracked-worktree-change flag and hashes of required public results. Publication rejects missing sections, empty CSVs, mismatched artifact bytes and a stale source commit. After GitHub Pages finishes deploying, run:
+
+```sh
+PYTHONPATH=src uv run python -m p22.site_release --url https://lauristt.github.io/p22-equity-duration-site/ --expected-commit "$(git rev-parse HEAD)"
+```
+
+Alternatively dispatch **Check public Pages publication** with that full commit SHA. This checks the actual deployed tracker, forecast and test downloads, PDF and notebook—not just whether the homepage responds. It does not pull fresh WRDS data or change committed analysis dates.
