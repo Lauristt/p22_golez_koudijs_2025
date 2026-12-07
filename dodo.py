@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from doit.tools import config_changed
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -394,12 +395,16 @@ def build_site():
     shutil.copytree(
         OUT / "update", ROOT / "docs/review/replication/update", dirs_exist_ok=True
     )
+    from p22.site_release import build_manifest
+
+    build_manifest()
 
 
 def task_site():
     """Build the separate ChartBook documentation site."""
     return {
         "actions": [build_site],
+        "uptodate": [config_changed(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())],
         "file_dep": [
             "dodo.py",
             "README.md",
@@ -407,6 +412,7 @@ def task_site():
             "docs_src/sector_methodology.md",
             ROOT / "_output/publication/manifest.json",
             "src/p22/review_site.py",
+            "src/p22/site_release.py",
             OUT.parent / "sector/index.html",
             OUT.parent / "sector/industry_reference.csv",
             "src/p22/extension_report.py",
@@ -422,6 +428,8 @@ def task_site():
         ],
         "targets": [
             "docs/index.html",
+            "docs/site_release.json",
+            *[f"docs/sector/forecast_robustness/{name}" for name in ROBUST_ARTIFACTS],
             *[f"docs/sector/forecast/{name}" for name in FORECAST_ARTIFACTS],
             "docs/review/index.html",
             "docs/review/replication/index.html",
@@ -576,6 +584,8 @@ def task_sector():
             str(cache_dir() / "industry.txt"),
             "src/p22/sector/report.py",
             "src/p22/sector/forecast_review.py",
+            "src/p22/sector/robustness_review.py",
+            *[ROBUST / name for name in ROBUST_ARTIFACTS],
             *[FORECAST / name for name in FORECAST_ARTIFACTS],
             "src/p22/extension_report.py",
             "config/sector.json",
@@ -593,6 +603,7 @@ def task_sector():
         "task_dep": [
             "sector_estimate",
             "sector_robustness",
+            "sector_forecast_robustness",
             "data_quality",
             "sector_forecast",
         ],

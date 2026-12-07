@@ -4,6 +4,7 @@ The agreed extension is **Sector ER Tracker**, confirmed by the team on November
 
 - [Sector ER Tracker](sector/index.html)
 - [Supplementary forecast evaluation](sector/index.html#forecast-evaluation)
+- [Statistical tests and robustness with full aggregate downloads](sector/index.html#forecast-robustness)
 - [Complete generated LaTeX report](report/report.pdf)
 - [Replicated exhibits](review/replication/index.html)
 - [Data-validation evidence](quality/checks.html)
