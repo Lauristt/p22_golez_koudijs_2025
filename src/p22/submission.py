@@ -17,6 +17,26 @@ REPORT = OUT.parent / "report"
 PUBLIC = ROOT / "_output/publication"
 
 
+def source_comparison_statement(comparison):
+    """Describe baseline byte agreement without inferring economic revisions."""
+    total = comparison["checked_files"]
+    if comparison["passed"]:
+        return (
+            f"All {total} baseline input files match the reviewed snapshot byte for "
+            "byte, with no missing or additional files."
+        )
+    return (
+        f"Inputs differ from the reviewed baseline: {len(comparison['changed'])} "
+        f"of {total} baseline files have changed bytes, "
+        f"{len(comparison['missing'])} baseline files are missing, and "
+        f"{len(comparison['unexpected'])} additional files are present. "
+        "This report uses the available input data. Hash differences can reflect "
+        "ordering, serialization or vendor revisions; they do not by themselves "
+        "establish changed observations. Estimates may differ from the reviewed "
+        "release; scientific validation remains enforced."
+    )
+
+
 def interval_interpretation(lower, upper):
     """Describe the interval sign without presuming a scientific ordering."""
     if not (math.isfinite(lower) and math.isfinite(upper)) or lower > upper:
@@ -43,9 +63,7 @@ def forecast_interpretation(metrics):
         relation = (
             "lower than"
             if value < benchmark
-            else "higher than"
-            if value > benchmark
-            else "equal to"
+            else "higher than" if value > benchmark else "equal to"
         )
         comparisons.append(f"{relation} {name.lower()}")
     return (
@@ -360,6 +378,13 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
         tex_escape(
             f"The paper-sample translation reproduces {count} independently calculated numeric cells within the committed rounding tolerance. Two historical Table 4 smoothing entries remain unrecomputed because early earnings and the upstream estimation file are absent. The postwar entry is recomputed using nominal growth; the real-growth convention is reported separately."
         )
+    )
+    source_comparison = json.loads(
+        (OUT.parent / "snapshot_verification.json").read_text()
+    )
+    parts.append(
+        "\n\\subsection{Input data and reviewed baseline}\n"
+        + tex_escape(source_comparison_statement(source_comparison))
     )
     parts.append("\n\\subsection{Recent-data update}\n" + tex_escape(update["verdict"]))
     parts.append(
