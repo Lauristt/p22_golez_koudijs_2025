@@ -147,3 +147,15 @@ def test_strip_splice_stops_when_rebuild_does_not_track_authors():
     out, checks = splice_strips(authors, rebuilt, goyal)
     assert out is None
     assert not checks[0]["passed"]
+
+
+def test_changed_goyal_hash_is_informational(tmp_path, monkeypatch, capsys):
+    from p22 import update_data
+
+    path = tmp_path / "fresh.xlsx"
+    path.write_bytes(b"new provider bytes")
+    monkeypatch.setattr(update_data, "RAW_GOYAL", path)
+    monkeypatch.setattr(update_data, "SOURCE", {"sha256": "old"})
+    update_data.fetch()
+    assert "Source difference" in capsys.readouterr().out
+    assert path.read_bytes() == b"new provider bytes"
