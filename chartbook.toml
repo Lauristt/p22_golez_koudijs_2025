@@ -383,6 +383,51 @@ sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annua
 providers = ["WRDS"]
 provider_links = ["https://wrds-www.wharton.upenn.edu/"]
 
+[dataframes.sector_forecast_robustness_summary]
+name = "Sector PayoutForecast robustness summary"
+path = "_output/publication/sector_forecast_robustness_summary.csv"
+description = "Sector PayoutForecast robustness summary"
+docs = "Supplementary analysis. Headline counts and pooled values for the Clark-West tests, Campbell-Thompson restricted R2 and certainty-equivalent gains (sector/forecast_robustness.py, config/sector_forecast_robustness.json). Portfolio aggregates only."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL", "Goyal, Welch and Zafirov annual predictor data"]
+providers = ["WRDS", "Kenneth French", "FRED", "Amit Goyal"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL", "https://sites.google.com/view/agoyal145"]
+
+[dataframes.sector_forecast_clark_west]
+name = "Sector PayoutForecast Clark-West tests"
+path = "_output/publication/sector_forecast_clark_west.csv"
+description = "Sector PayoutForecast Clark-West tests"
+docs = "Supplementary analysis. Forecast ledger -> one-sided Clark-West MSPE-adjusted statistics for each nested comparison and classification, with Benjamini-Hochberg q-values across single classifications; pooled differentials are summed by target year. Portfolio aggregates only."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL", "Goyal, Welch and Zafirov annual predictor data"]
+providers = ["WRDS", "Kenneth French", "FRED", "Amit Goyal"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL", "https://sites.google.com/view/agoyal145"]
+
+[dataframes.sector_forecast_restricted]
+name = "Sector PayoutForecast restricted forecasts"
+path = "_output/publication/sector_forecast_restricted.csv"
+description = "Sector PayoutForecast restricted forecasts"
+docs = "Supplementary analysis. Campbell-Thompson restrictions on the baseline windows: wrong-sign effective dp slopes revert to the historical mean and forecasts are floored at an ex-ante real bill rate from the pinned Goyal file; out-of-sample R2 against the unrestricted historical mean with calendar-aware bootstrap intervals. Portfolio aggregates only."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL", "Goyal, Welch and Zafirov annual predictor data"]
+providers = ["WRDS", "Kenneth French", "FRED", "Amit Goyal"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL", "https://sites.google.com/view/agoyal145"]
+
+[dataframes.sector_forecast_economic_value]
+name = "Sector PayoutForecast economic value"
+path = "_output/publication/sector_forecast_economic_value.csv"
+description = "Sector PayoutForecast economic value"
+docs = "Supplementary analysis. Mean-variance allocation between each portfolio and real bills with fixed risk aversion and bounded weights; annualized certainty-equivalent return gain over the historical-mean investor, in percentage points. No transaction costs. Portfolio aggregates only."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL", "Goyal, Welch and Zafirov annual predictor data"]
+providers = ["WRDS", "Kenneth French", "FRED", "Amit Goyal"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL", "https://sites.google.com/view/agoyal145"]
+
+[dataframes.sector_forecast_start_years]
+name = "Sector PayoutForecast evaluation-start sensitivity"
+path = "_output/publication/sector_forecast_start_years.csv"
+description = "Sector PayoutForecast evaluation-start sensitivity"
+docs = "Supplementary analysis. One expanding-window ledger scored from each configured first target year; counts across classifications and pooled R2 with intervals. The full grid is reported. Portfolio aggregates only."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL", "Goyal, Welch and Zafirov annual predictor data"]
+providers = ["WRDS", "Kenneth French", "FRED", "Amit Goyal"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL", "https://sites.google.com/view/agoyal145"]
+
 [charts.sector_forecast_r2]
 name = "Sector PayoutForecast out-of-sample R2"
 path = "_output/publication/sector_forecast_r2.svg"

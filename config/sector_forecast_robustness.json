@@ -1,0 +1,7 @@
+{
+  "start_years": [1991, 1996, 2001, 2006, 2011],
+  "risk_aversion": 3,
+  "weight_bounds": [0.0, 1.5],
+  "test_level": 0.05,
+  "note": "Standard choices from the return-predictability literature (Clark and West 2007; Campbell and Thompson 2008). They were set before these results were viewed but are not preregistered; the evaluation-start grid is reported in full rather than selected."
+}
