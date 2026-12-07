@@ -86,6 +86,10 @@ The report caption is generated from these outputs.
 
 Tests cover independent OLS calculations, training-only centering, future-data perturbations, common scoring samples, and calendar gaps. Null results are retained. The aggregate-market forecast on the authors' long series remains a sensitivity appendix. Neither forecasting exercise replaces Sector ER Tracker as the agreed extension.
 
+### Reading industry magnitudes
+
+The 20/30/40-year and full-sample tables show ER and EDG with intervals, plus a signed ER-minus-industry-mean label. Only All-industry portfolios with identical actual regression years enter the equal-weight reference. The largest shared-year group is used; the table states its size and years. Other samples and Low/High rows retain their estimates without a misleading relative label. Aggregate checks never enter the reference mean. Color describes magnitude, not significance or investment merit. The displayed values and references are downloadable and included in the report.
+
 ## What Sector ER Tracker is for
 
 An equity researcher can use it to assess whether payout-related valuation decomposition differences persist within industries and whether those comparisons survive uncertainty and specification changes. ER is a contribution to variation in log dividend-price ratios; it is **not** a return forecast, R-squared, Treasury-duration estimate or trading recommendation. A null result or wide interval is an informative product output.

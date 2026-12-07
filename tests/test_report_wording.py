@@ -98,7 +98,7 @@ def test_detailed_panels_preserve_every_value_and_identifying_key():
 def test_report_coverage_rejects_website_only_statistical_tables():
     from p22.submission import validate_report_coverage
 
-    names = ["sector/comparison.csv", "sector/estimates.csv",
+    names = ["sector/display_comparisons.csv", "sector/comparison.csv", "sector/estimates.csv",
         "sector/forecast/metrics.csv", "sector/forecast/mechanism.csv"]
     names += [f"sector/forecast_robustness/{n}.csv" for n in
               ["summary", "start_years", "clark_west", "restricted", "economic_value"]]

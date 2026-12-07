@@ -10,6 +10,11 @@ from .data import RESULTS, cache_dir, config
 from .forecast import DIRECTORY as FORECAST, ARTIFACTS as FORECAST_ARTIFACTS
 from .forecast_review import forecast_section
 from .robustness_review import robustness_section
+from .comparison_view import (
+    comparisons,
+    render as render_comparisons,
+    CSS as COMPARISON_CSS,
+)
 from .forecast_robustness import DIRECTORY as ROBUST, ARTIFACTS as ROBUST_ARTIFACTS
 
 
@@ -106,18 +111,27 @@ Intervals use paired stationary-block draws across all four portfolios.</p>
 They are not forecasts or R-squared values. Values outside [0, 1] are retained.
 Wide intervals and instability flags argue against ranking industries.</p>
 """
-    for window in ["20", "30", "40"]:
-        body += (
-            f"<details><summary>{window}-year annual window ending {cfg['annual_end_year']}</summary>"
-            + table(latest[latest.window == window][cols])
-            + "</details>"
-        )
-    body += (
-        "<details open><summary>Full-sample estimates, including aggregate-market sanity check</summary>"
-        + table(full[cols])
-        + "</details>"
-    )
     reference = industry_reference()
+    names = reference.set_index("industry_code").industry_name.to_dict()
+    selected = pd.concat(
+        [latest[latest.window.isin(["20", "30", "40"])], full], ignore_index=True
+    )
+    display = comparisons(selected, annual)
+    display.to_csv(RESULTS / "display_comparisons.csv", index=False)
+    body += COMPARISON_CSS
+    for window in ["20", "30", "40", "full"]:
+        title = (
+            f"{window}-year annual window ending {cfg['annual_end_year']}"
+            if window != "full"
+            else "Full-sample estimates, including aggregate-market sanity check"
+        )
+        body += (
+            f'<details{" open" if window == "full" else ""}><summary>{title}</summary>'
+        )
+        body += (
+            render_comparisons(display[display.window == window], names) + "</details>"
+        )
+    body += '<p><a href="display_comparisons.csv">Download displayed estimates and reference means (CSV)</a></p>'
     body += forecast_section(
         pd.read_csv(FORECAST / "metrics.csv"),
         json.loads((FORECAST / "manifest.json").read_text())["protocol"],
@@ -197,6 +211,9 @@ def site():
     destination = ROOT / "docs/sector"
     destination.mkdir(parents=True, exist_ok=True)
     shutil.copytree(RESULTS / "figures", destination / "figures", dirs_exist_ok=True)
+    shutil.copy2(
+        RESULTS / "display_comparisons.csv", destination / "display_comparisons.csv"
+    )
     for name in ROBUST_ARTIFACTS:
         target = destination / "forecast_robustness" / name
         target.parent.mkdir(parents=True, exist_ok=True)

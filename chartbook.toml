@@ -433,3 +433,12 @@ name = "Sector PayoutForecast out-of-sample R2"
 path = "_output/publication/sector_forecast_r2.svg"
 dataframe = "sector_forecast_metrics"
 docs = "Out-of-sample R2 of the payout-interaction model against the historical mean for every classification, with 95 percent block-bootstrap intervals; all values are drawn without clipping."
+
+[dataframes.sector_display_comparisons]
+name = "Industry ER comparison references"
+path = "_output/publication/sector_display_comparisons.csv"
+description = "Industry ER comparison references"
+docs = "Sector annual regression pairs -> identical-year reference groups -> mean, median and ER-minus-mean. Aggregate checks never enter the reference."
+sources = ["WRDS CRSP and Compustat with CCM", "FRED CPIAUCSL", "Kenneth French SIC industries"]
+providers = ["WRDS", "FRED", "Kenneth French"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://fred.stlouisfed.org/series/CPIAUCSL", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html"]
