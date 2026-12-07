@@ -14,6 +14,7 @@ from .sector.forecast_robustness import ARTIFACTS
 
 REQUIRED = [
     "index.html", "sector/index.html", "report/report.pdf",
+    "sector/display_comparisons.csv",
     "sector/annual.csv", "sector/estimates.csv", "sector/comparison.csv",
     "sector/forecast/metrics.csv", "sector/forecast/forecasts.csv",
     "sector/forecast/mechanism.csv", "sector/forecast/validation.csv",

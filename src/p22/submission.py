@@ -173,6 +173,7 @@ def start_years_caption():
 
 # Every retained publication chart and its aggregate input has an explicit registry entry.
 EXTRA_PUBLICATION = {
+    "sector_display_comparisons.csv": RESULTS / "display_comparisons.csv",
     "var_sensitivity.csv": RESULTS / "var_sensitivity.csv",
     "industry_reference.csv": RESULTS / "industry_reference.csv",
     "annual_coverage.csv": QUALITY / "annual_coverage.csv",
@@ -238,7 +239,7 @@ def validate_report_coverage(manifest):
     required = {
         *(f"sector/forecast_robustness/{name}.csv" for name in
           ["summary", "start_years", "clark_west", "restricted", "economic_value"]),
-        "sector/comparison.csv", "sector/estimates.csv",
+        "sector/comparison.csv", "sector/estimates.csv", "sector/display_comparisons.csv",
         "sector/forecast/metrics.csv", "sector/forecast/mechanism.csv",
     }
     included = {entry["path"] for entry in manifest if entry["kind"] == "table"}
@@ -359,6 +360,7 @@ def tables():
             "Annual coverage reasons. Counts distinguish eligibility failures, incomplete calendar years and invalid monthly observations; unexplained omissions stop the pipeline.",
         )
     )
+    items.append((RESULTS / "display_comparisons.csv", "Descriptive industry comparisons. ER-minus-mean uses only All portfolios with identical actual regression years; aggregate checks are excluded from the reference. Blank differences identify incomparable samples. A positive difference is not statistical significance or higher expected returns."))
     return items
 
 
@@ -477,6 +479,9 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                 parts.append("\n\\end{landscape}\n")
             manifest.append(dict(kind="table", path=str(path.relative_to(OUT.parent)), sha256=sha256(path)))
             continue
+        if path.name == "display_comparisons.csv":
+            f = f[["window", "industry_name", "portfolio", "ER", "reference_mean", "ER_minus_mean"]]
+            f = f.rename(columns={"industry_name": "industry", "reference_mean": "ref mean", "ER_minus_mean": "ER minus mean"})
         if path.name == "published_comparison.csv":
             f = f.drop(columns=["status"])
             f["tolerance"] = f["tolerance"].map(lambda x: f"{x:.4g}")

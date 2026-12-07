@@ -429,6 +429,7 @@ def task_site():
         "targets": [
             "docs/index.html",
             "docs/site_release.json",
+            "docs/sector/display_comparisons.csv",
             *[f"docs/sector/forecast_robustness/{name}" for name in ROBUST_ARTIFACTS],
             *[f"docs/sector/forecast/{name}" for name in FORECAST_ARTIFACTS],
             "docs/review/index.html",
@@ -583,6 +584,7 @@ def task_sector():
             str(cache_dir() / "sources.json"),
             str(cache_dir() / "industry.txt"),
             "src/p22/sector/report.py",
+            "src/p22/sector/comparison_view.py",
             "src/p22/sector/forecast_review.py",
             "src/p22/sector/robustness_review.py",
             *[ROBUST / name for name in ROBUST_ARTIFACTS],
@@ -595,6 +597,7 @@ def task_sector():
             for n in [
                 "index.html",
                 "industry_reference.csv",
+                "display_comparisons.csv",
                 "sources.json",
                 "figures/sector_comparison.svg",
                 "figures/sector_comparison.png",
@@ -789,6 +792,7 @@ def task_final_report():
         UPDATE / "cross_summary.json",
         UPDATE / "cross_source_checks.csv",
         RESULTS / "comparison.csv",
+        RESULTS / "display_comparisons.csv",
         RESULTS / "var_sensitivity.csv",
         RESULTS / "estimates.csv",
         UPDATE / "comparison.csv",
