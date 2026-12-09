@@ -20,6 +20,10 @@ from p22.sector.forecast_robustness import (
     ARTIFACTS as ROBUST_ARTIFACTS,
     DIRECTORY as ROBUST,
 )
+from p22.sector.forecast_cumulative import (
+    ARTIFACTS as CUMULATIVE_ARTIFACTS,
+    DIRECTORY as CUMULATIVE,
+)
 
 DOIT_CONFIG = {
     "backend": "sqlite3",
@@ -671,6 +675,23 @@ def task_sector_forecast_robustness():
     )
 
 
+def task_sector_forecast_cumulative():
+    """Cumulative loss differences showing when payout information helped or hurt."""
+    from p22.sector.forecast_cumulative import build
+
+    return local_task(
+        build,
+        [
+            "src/p22/sector/forecast_cumulative.py",
+            "src/p22/extension_report.py",
+            FORECAST / "forecasts.csv",
+            FORECAST / "metrics.csv",
+        ],
+        [CUMULATIVE / n for n in CUMULATIVE_ARTIFACTS],
+        ["sector_forecast"],
+    )
+
+
 def task_sector_robustness():
     """Add the two-state VAR forecasting-specification sensitivity."""
     from p22.sector.robustness import build
@@ -798,6 +819,7 @@ def task_final_report():
         *[DIRECTORY / n for n in ARTIFACTS],
         *[FORECAST / n for n in FORECAST_ARTIFACTS],
         *[ROBUST / n for n in ROBUST_ARTIFACTS],
+        *[CUMULATIVE / n for n in CUMULATIVE_ARTIFACTS],
     ]
     return local_task(
         report,
@@ -813,6 +835,7 @@ def task_final_report():
             "sector",
             "sector_forecast",
             "sector_forecast_robustness",
+            "sector_forecast_cumulative",
             "data_quality",
             "snapshot",
         ],
