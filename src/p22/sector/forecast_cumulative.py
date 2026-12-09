@@ -149,12 +149,12 @@ def episodes(curves):
 
 def featured(frame):
     """Rows for the classifications drawn in the figure, in display order."""
-    parts = [
-        frame[(frame.scope == scope) & (frame.scope_portfolio == sp)].assign(
-            panel=label
-        )
-        for scope, sp, label in FEATURED
-    ]
+    parts = []
+    for scope, sp, label in FEATURED:
+        part = frame[(frame.scope == scope) & (frame.scope_portfolio == sp)]
+        if part.empty:
+            raise ValueError(f"Featured classification {scope}: {sp} has no rows")
+        parts.append(part.assign(panel=label))
     return pd.concat(parts, ignore_index=True)
 
 

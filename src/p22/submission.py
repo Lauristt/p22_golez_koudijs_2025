@@ -182,7 +182,7 @@ def cumulative_caption():
         "Cumulative squared-error gain of the payout-interaction model over the historical mean, by target year (Goyal-Welch style); "
         "a rising line means the model forecast better that year. "
         f"For the pooled within-industry sleeves the yearly gain is positive in {int(pooled.positive_years)} of {int(pooled.n_years)} years; "
-        f"the largest loss is in {int(pooled.worst_year)} and the largest gain in {int(pooled.best_year)}, and the single most influential year "
+        f"the worst year is {int(pooled.worst_year)} and the best is {int(pooled.best_year)}, and the single most influential year "
         f"accounts for {pooled.largest_year_share:.0%} of all absolute yearly differences. The curve ends at {pooled.final_cumulative:.3f}, "
         f"which divided by cumulative benchmark loss is the reported R2 {pooled.final_r2:.3f}. "
         f"For the paper-aligned market portfolio of all payers the gain is positive in {int(market.positive_years)} of {int(market.n_years)} years, "

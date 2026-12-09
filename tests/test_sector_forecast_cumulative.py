@@ -107,8 +107,7 @@ def test_final_running_r2_reproduces_baseline_metrics():
     metrics = score(base, CFG)
     curves = cumulative(base)
     assert reconcile(curves, metrics) < 1e-12
-    pooled = featured(curves).panel.unique()
-    assert "Pooled within-industry sleeves" in pooled
+    assert POOLED in set(curves.scope)
 
 
 def test_reconcile_rejects_a_missing_classification():
@@ -162,5 +161,11 @@ def test_report_caption_reads_generated_episodes(tmp_path, monkeypatch):
         & (table.benchmark == "Historical mean")
     ].iloc[0]
     assert f"positive in {pooled.positive_years} of 10 years" in text
-    assert f"largest loss is in {pooled.worst_year}" in text
+    assert f"worst year is {pooled.worst_year}" in text
     assert f"reported R2 {pooled.final_r2:.3f}" in text
+
+
+def test_featured_classification_must_exist():
+    rows = [(1, "S", "All", "All", m, 2000, 0.1) for m in MODELS]
+    with pytest.raises(ValueError, match="Featured classification"):
+        featured(cumulative(ledger(rows)))
