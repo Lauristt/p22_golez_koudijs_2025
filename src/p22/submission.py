@@ -2,9 +2,7 @@
 
 import json
 import math
-import os
 import shutil
-import subprocess
 from pathlib import Path
 import pandas as pd
 from .common import OUT, ROOT, write_json, sha256
