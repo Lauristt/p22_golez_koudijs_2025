@@ -11,6 +11,7 @@ from urllib.request import urlopen
 
 from .common import ROOT
 from .sector.forecast_robustness import ARTIFACTS
+from .sector.forecast_dynamics_review import SITE_FILES as DYNAMICS_FILES
 
 REQUIRED = [
     "index.html", "sector/index.html", "report/report.pdf",
@@ -20,6 +21,7 @@ REQUIRED = [
     "sector/forecast/mechanism.csv", "sector/forecast/validation.csv",
     "cb/notebooks/lauristt--p22_golez_koudijs_2025/data_tour.html",
     *[f"sector/forecast_robustness/{name}" for name in ARTIFACTS],
+    *[f"sector/{name}" for name in DYNAMICS_FILES],
 ]
 
 
@@ -39,7 +41,7 @@ def verify(read, expected_commit=None):
         if name.endswith(".pdf") and not data.startswith(b"%PDF"):
             raise ValueError(f"Invalid PDF: {name}")
         if name == "sector/index.html":
-            for anchor in ["comparison", "industry", "forecast-evaluation", "forecast-robustness"]:
+            for anchor in ["comparison", "industry", "forecast-evaluation", "forecast-robustness", "forecast-dynamics"]:
                 if f'id="{anchor}"'.encode() not in data:
                     raise ValueError(f"Missing dashboard section: {anchor}")
         if name == "index.html" and b"sector/index.html#forecast-robustness" not in data:
