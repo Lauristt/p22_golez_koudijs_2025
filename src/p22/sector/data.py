@@ -114,7 +114,9 @@ def read_cache(path, db, query, params=None):
                 if isinstance(frame.loc[frame[col].notna(), col].iloc[0], Decimal):
                     frame[col] = pd.to_numeric(frame[col])
         # Resolve query tie order deterministically across repeated vendor pulls.
-        frame = frame.sort_values(list(frame.columns), kind="stable", na_position="last").reset_index(drop=True)
+        frame = frame.sort_values(
+            list(frame.columns), kind="stable", na_position="last"
+        ).reset_index(drop=True)
         temporary = path.with_suffix(".part.parquet")
         frame.to_parquet(temporary, index=False)
         temporary.replace(path)

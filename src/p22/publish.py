@@ -17,7 +17,9 @@ def publish():
         raise RuntimeError("Build the full submission with doit before publishing")
     from .site_release import verify
 
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    revision = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+    ).strip()
     verify(lambda name: (site / name).read_bytes(), revision)
     forbidden = {".parquet", ".xlsx", ".xls", ".dta", ".log", ".aux"}
     for p in site.rglob("*"):

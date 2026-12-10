@@ -109,7 +109,7 @@ def render(frame, names):
             and pd.notna(getattr(row, "estimate_asof", np.nan))
         ):
             end = int(row.estimate_asof)
-            period = f"{end-int(row.window)+1}–{end}"
+            period = f"{end - int(row.window) + 1}–{end}"
         flag = str(row.quality_flags)
         status = "Conditional estimate"
         if "insufficient" in flag:
@@ -129,7 +129,9 @@ def render(frame, names):
         direction = (
             "Above"
             if row.ER_minus_mean > 0
-            else "Below" if row.ER_minus_mean < 0 else "At mean"
+            else "Below"
+            if row.ER_minus_mean < 0
+            else "At mean"
         )
         badge = (
             f'<span class="er-delta {cls}">{delta} · {direction}</span>'

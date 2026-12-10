@@ -68,7 +68,9 @@ def forecast_interpretation(metrics):
         relation = (
             "lower than"
             if value < benchmark
-            else "higher than" if value > benchmark else "equal to"
+            else "higher than"
+            if value > benchmark
+            else "equal to"
         )
         comparisons.append(f"{relation} {name.lower()}")
     return (
@@ -146,7 +148,9 @@ def sector_forecast_summary():
 
 def forecast_robustness_caption():
     """Summarize the robustness checks from their generated summary, never fixed text."""
-    t = pd.read_csv(ROBUST / "summary.csv").set_index(["analysis", "model", "benchmark"])
+    t = pd.read_csv(ROBUST / "summary.csv").set_index(
+        ["analysis", "model", "benchmark"]
+    )
     cw = t.loc[("Clark-West test", "Payout interaction", "Historical mean")]
     cwy = t.loc[("Clark-West test", "Payout interaction", "Dividend yield")]
     ct = t.loc[("Restricted R2 (CT)", "Payout interaction", "Historical mean")]
@@ -210,7 +214,12 @@ def combination_caption():
 
     def count(model):
         g = single[single.model == model]
-        return int((g.r2_oos > 0).sum()), len(g), int((g.lower > 0).sum()), g.r2_oos.median()
+        return (
+            int((g.r2_oos > 0).sum()),
+            len(g),
+            int((g.lower > 0).sum()),
+            g.r2_oos.median(),
+        )
 
     labels = {
         "Mean combination": "mean combination",
@@ -221,7 +230,9 @@ def combination_caption():
     parts = []
     for model, label in labels.items():
         positive, n, above, median = count(model)
-        parts.append(f"{label} {positive} of {n} (median {median:.3f}, {above} with interval above zero)")
+        parts.append(
+            f"{label} {positive} of {n} (median {median:.3f}, {above} with interval above zero)"
+        )
     mean, dmspe = pooled.loc["Mean combination"], pooled.loc["DMSPE combination"]
     w = pd.read_csv(COMBINATION / "weights.csv")
     w = w[w.scope_id == -99]["Payout interaction"]
@@ -233,7 +244,11 @@ def combination_caption():
         f"{dmspe.r2_oos:.3f} [{dmspe.lower:.3f}, {dmspe.upper:.3f}] for DMSPE, against {pooled.loc['Dividend yield'].r2_oos:.3f} and "
         f"{pooled.loc['Payout interaction'].r2_oos:.3f} for the single models. In the pooled model the DMSPE weight on the payout interaction stays between "
         f"{w.min():.2f} and {w.max():.2f}"
-        + (", so the two combinations nearly coincide" if w.max() - w.min() < 0.05 and abs(w.mean() - 0.5) < 0.05 else "")
+        + (
+            ", so the two combinations nearly coincide"
+            if w.max() - w.min() < 0.05 and abs(w.mean() - 0.5) < 0.05
+            else ""
+        )
         + ". Component scores are checked against the baseline metrics."
     )
 
@@ -303,16 +318,27 @@ def detailed_robustness_panels(frame):
         label = "; ".join(f"{key}: {value}" for key, value in zip(grouping, values))
         remaining = [c for c in frame if c not in grouping + keys]
         for offset in range(0, len(remaining), 4):
-            yield label, group[keys + remaining[offset:offset + 4]]
+            yield label, group[keys + remaining[offset : offset + 4]]
 
 
 def validate_report_coverage(manifest):
     """Require the dashboard's core result tables in the generated report inventory."""
     required = {
-        *(f"sector/forecast_robustness/{name}.csv" for name in
-          ["summary", "start_years", "clark_west", "restricted", "economic_value"]),
-        "sector/comparison.csv", "sector/estimates.csv", "sector/display_comparisons.csv",
-        "sector/forecast/metrics.csv", "sector/forecast/mechanism.csv",
+        *(
+            f"sector/forecast_robustness/{name}.csv"
+            for name in [
+                "summary",
+                "start_years",
+                "clark_west",
+                "restricted",
+                "economic_value",
+            ]
+        ),
+        "sector/comparison.csv",
+        "sector/estimates.csv",
+        "sector/display_comparisons.csv",
+        "sector/forecast/metrics.csv",
+        "sector/forecast/mechanism.csv",
     }
     included = {entry["path"] for entry in manifest if entry["kind"] == "table"}
     missing = required - included
@@ -330,11 +356,22 @@ def tables():
         for n in [1, 2, 4, 5, 6, 7]:
             path = folder / f"tables/table_{n}.csv"
             items.append((path, f"{title}: Table {n}. " + table_caption(n, folder)))
-    items.extend([
-        (ROBUST / "clark_west.csv", "Detailed Clark-West tests. One-sided p-values test incremental predictive accuracy; q-values adjust across overlapping classifications. Small unadjusted p-values alone do not establish a robust forecasting gain."),
-        (ROBUST / "restricted.csv", "Detailed restricted forecasts. Positive out-of-sample R2 indicates lower error than the historical mean; intervals spanning zero do not establish improvement. The bill-rate floor uses origin-year inflation, whose December value is released after year-end."),
-        (ROBUST / "economic_value.csv", "Detailed economic-value simulation. CER gains are annual percentage points relative to the historical-mean investor under committed risk aversion and weight bounds. Transaction costs are excluded and retrospective accounts prevent interpreting these as attainable profits."),
-    ])
+    items.extend(
+        [
+            (
+                ROBUST / "clark_west.csv",
+                "Detailed Clark-West tests. One-sided p-values test incremental predictive accuracy; q-values adjust across overlapping classifications. Small unadjusted p-values alone do not establish a robust forecasting gain.",
+            ),
+            (
+                ROBUST / "restricted.csv",
+                "Detailed restricted forecasts. Positive out-of-sample R2 indicates lower error than the historical mean; intervals spanning zero do not establish improvement. The bill-rate floor uses origin-year inflation, whose December value is released after year-end.",
+            ),
+            (
+                ROBUST / "economic_value.csv",
+                "Detailed economic-value simulation. CER gains are annual percentage points relative to the historical-mean investor under committed risk aversion and weight bounds. Transaction costs are excluded and retrospective accounts prevent interpreting these as attainable profits.",
+            ),
+        ]
+    )
     for kind in ["author_common", "rebuild_common"]:
         for n in [6, 7]:
             items.append(
@@ -440,7 +477,12 @@ def tables():
             "Annual coverage reasons. Counts distinguish eligibility failures, incomplete calendar years and invalid monthly observations; unexplained omissions stop the pipeline.",
         )
     )
-    items.append((RESULTS / "display_comparisons.csv", "Descriptive industry comparisons. ER-minus-mean uses only All portfolios with identical actual regression years; aggregate checks are excluded from the reference. Blank differences identify incomparable samples. A positive difference is not statistical significance or higher expected returns."))
+    items.append(
+        (
+            RESULTS / "display_comparisons.csv",
+            "Descriptive industry comparisons. ER-minus-mean uses only All portfolios with identical actual regression years; aggregate checks are excluded from the reference. Blank differences identify incomparable samples. A positive difference is not statistical significance or higher expected returns.",
+        )
+    )
     return items
 
 
@@ -548,24 +590,59 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
     manifest = []
     for path, caption in tables():
         f = pd.read_csv(path)
-        if path.parent == ROBUST and path.name in {"clark_west.csv", "restricted.csv", "economic_value.csv"}:
+        if path.parent == ROBUST and path.name in {
+            "clark_west.csv",
+            "restricted.csv",
+            "economic_value.csv",
+        }:
             for label, panel in detailed_robustness_panels(f):
                 panel = panel.copy()
                 for column in panel.select_dtypes(include="object"):
-                    panel[column] = panel[column].map(lambda x: ascii_text(x) if pd.notna(x) else "--")
+                    panel[column] = panel[column].map(
+                        lambda x: ascii_text(x) if pd.notna(x) else "--"
+                    )
                 # Wrapped fixed widths prevent long field names from overflowing.
                 panel.columns = [c.replace("_", " ") for c in panel.columns]
                 parts.append("\n\\begin{landscape}\\scriptsize\n")
-                parts.append(panel.to_latex(index=False, escape=True, longtable=True,
-                    column_format="p{4cm}p{2cm}" + "p{3cm}" * (len(panel.columns) - 2),
-                    float_format=lambda x: f"{x:.5g}", na_rep="--",
-                    caption=tex_escape(caption + " " + label)))
+                parts.append(
+                    panel.to_latex(
+                        index=False,
+                        escape=True,
+                        longtable=True,
+                        column_format="p{4cm}p{2cm}"
+                        + "p{3cm}" * (len(panel.columns) - 2),
+                        float_format=lambda x: f"{x:.5g}",
+                        na_rep="--",
+                        caption=tex_escape(caption + " " + label),
+                    )
+                )
                 parts.append("\n\\end{landscape}\n")
-            manifest.append(dict(kind="table", path=str(path.relative_to(OUT.parent)), sha256=sha256(path)))
+            manifest.append(
+                dict(
+                    kind="table",
+                    path=str(path.relative_to(OUT.parent)),
+                    sha256=sha256(path),
+                )
+            )
             continue
         if path.name == "display_comparisons.csv":
-            f = f[["window", "industry_name", "portfolio", "ER", "reference_mean", "ER_minus_mean"]]
-            f = f.rename(columns={"industry_name": "industry", "reference_mean": "ref mean", "ER_minus_mean": "ER minus mean"})
+            f = f[
+                [
+                    "window",
+                    "industry_name",
+                    "portfolio",
+                    "ER",
+                    "reference_mean",
+                    "ER_minus_mean",
+                ]
+            ]
+            f = f.rename(
+                columns={
+                    "industry_name": "industry",
+                    "reference_mean": "ref mean",
+                    "ER_minus_mean": "ER minus mean",
+                }
+            )
         if path.name == "published_comparison.csv":
             f = f.drop(columns=["status"])
             f["tolerance"] = f["tolerance"].map(lambda x: f"{x:.4g}")
