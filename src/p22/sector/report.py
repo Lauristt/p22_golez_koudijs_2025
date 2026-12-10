@@ -40,6 +40,12 @@ def industry_reference():
 
 
 def table(frame):
+    """Render a results frame as an HTML table with readable industry labels.
+
+    Abbreviated industry names gain a code column and their full French label, year
+    columns print as whole numbers (missing as an em dash), and underscores in
+    column names become spaces.
+    """
     display = frame.copy()
     if "industry_name" in display and "industry_code" not in display:
         reference = industry_reference().set_index("industry_code")
@@ -71,6 +77,7 @@ def table(frame):
 
 
 def build():
+    """Write the Sector ER Tracker dashboard, its figures and downloadable CSVs."""
     cfg = config()
     est = pd.read_csv(RESULTS / "estimates.csv", dtype={"window": str})
     annual = pd.read_csv(RESULTS / "annual.csv")
@@ -197,6 +204,7 @@ A two-state VAR adds lagged dividend growth as a specification sensitivity. Hist
 
 
 def site():
+    """Copy the dashboard, figures and aggregate result files into docs/sector."""
     destination = ROOT / "docs/sector"
     destination.mkdir(parents=True, exist_ok=True)
     shutil.copytree(RESULTS / "figures", destination / "figures", dirs_exist_ok=True)
