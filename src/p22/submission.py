@@ -258,6 +258,9 @@ def combination_caption():
 EXTRA_PUBLICATION = {
     "sector_display_comparisons.csv": RESULTS / "display_comparisons.csv",
     "var_sensitivity.csv": RESULTS / "var_sensitivity.csv",
+    "sector_payout_slope.csv": RESULTS / "payout_slope.csv",
+    "sector_payout_slope_points.csv": RESULTS / "payout_slope_points.csv",
+    "sector_payout_slope.svg": RESULTS / "figures/payout_slope.svg",
     "industry_reference.csv": RESULTS / "industry_reference.csv",
     "annual_coverage.csv": QUALITY / "annual_coverage.csv",
     "validation_summary.csv": OUT / "validation/summary.csv",
