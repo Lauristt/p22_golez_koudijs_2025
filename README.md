@@ -6,6 +6,17 @@ Team: Yuting Li (Lauristt), Yiyao Wang (PriscillaWyy), Gary Miao (garymmmjw), an
 
 **[View the published ChartBook website](https://lauristt.github.io/p22-equity-duration-site/index.html)** — replication results, the extension, data documentation, and the generated report.
 
+## Explore the results
+
+ChartBook and Sector ER Tracker are parts of the **same website**:
+
+- [Sector ER Tracker](https://lauristt.github.io/p22-equity-duration-site/sector/) — industry estimates and payout comparisons.
+- [Forecast evaluation](https://lauristt.github.io/p22-equity-duration-site/sector/#forecast-evaluation) — supplementary forecasts and downloadable evidence.
+- [Statistical tests](https://lauristt.github.io/p22-equity-duration-site/sector/#forecast-robustness) — predictive-accuracy tests and robustness tables.
+- [Replication exhibits](https://lauristt.github.io/p22-equity-duration-site/review/replication/index.html) and [complete report](https://lauristt.github.io/p22-equity-duration-site/report/report.pdf).
+
+GitHub Pages shows the **last published build**. Merging source changes does not automatically update it. New sections on a review branch become public only after explicit publication; preview that branch locally first.
+
 ## Build the complete submission
 
 Requires Git, [uv](https://docs.astral.sh/uv/), Python 3.12, and a TeX distribution providing `pdflatex` and standard packages (`booktabs`, `longtable`, `pdflscape`, `lmodern`, `hyperref`). TeX Live works on Linux/Windows; MacTeX works on macOS. Fresh retrieval needs your own WRDS access to CRSP, Compustat, CCM and OptionMetrics. Exact replay needs authorized access to the reviewed private snapshot described below. No credentials or licensed input files are shipped.
@@ -22,9 +33,13 @@ uv run doit checks
 uv run python src/serve_review.py
 ```
 
-Open <http://127.0.0.1:8000/> for ChartBook, `/sector/` for the agreed extension, and `/report/report.pdf` for the complete generated report. Nothing depends on the original author's local filesystem. For pip users: create a Python 3.12 virtual environment, install `requirements.txt`, and run `doit`.
+### Preview locally
+
+After the server command above, open [ChartBook](http://127.0.0.1:8000/), [Sector ER Tracker](http://127.0.0.1:8000/sector/), [forecast evaluation](http://127.0.0.1:8000/sector/#forecast-evaluation), [statistical tests](http://127.0.0.1:8000/sector/#forecast-robustness), or [the report](http://127.0.0.1:8000/report/report.pdf). These addresses serve your local build, not GitHub Pages. Nothing depends on the original author's local filesystem. For pip users: create a Python 3.12 virtual environment, install `requirements.txt`, and run `doit`.
 
 The default `doit` target is `submission`: fetch → clean → replicate/update/extend → enforce validation → generate LaTeX/PDF and execute the notebook → stage aggregate publication outputs → build ChartBook. A repeat run skips unchanged analytical tasks; source comparisons and acceptance checks still run. `uv run doit site` builds the same full review site. With no WRDS access, `uv run doit replicate checks` runs the public original-sample replication and tests, but is **not** the complete submission. CI runs independent offline tests and registry checks in one job, and live-source replication/acceptance plus integration tests in another. A source outage fails the replication job while allowing the offline tests to report their results.
+
+**Choose the reproduction mode before building.** Fresh retrieval requires your own subscriptions and may reflect vendor revisions. Exact replay requires the reviewed snapshot through an authorized channel; the repository does not download or grant access to that private bundle. Follow [the snapshot restore instructions](SOURCE_SNAPSHOTS.md#reproduce-the-reviewed-release) before `doit` for that route. Fixed dates alone cannot guarantee identical bytes across different input vintages or software/TeX environments.
 
 Fresh retrieval builds with the downloaded data even when their hashes differ from the reviewed baseline. Differences are reported in `OUTPUT_DIR/snapshot_verification.json`, including baseline and current hashes. This report does not assert that observations changed: ordering or serialization can also change file bytes. For optional exact replay and refreshing an existing cache, see [Source snapshots](SOURCE_SNAPSHOTS.md).
 
@@ -71,6 +86,10 @@ The report caption is generated from these outputs.
 
 Tests cover independent OLS calculations, training-only centering, future-data perturbations, common scoring samples, and calendar gaps. Null results are retained. The aggregate-market forecast on the authors' long series remains a sensitivity appendix. Neither forecasting exercise replaces Sector ER Tracker as the agreed extension.
 
+### Reading industry magnitudes
+
+The 20/30/40-year and full-sample tables show ER and EDG with intervals, plus a signed ER-minus-industry-mean label. Only All-industry portfolios with identical actual regression years enter the equal-weight reference. The largest shared-year group is used; the table states its size and years. Other samples and Low/High rows retain their estimates without a misleading relative label. Aggregate checks never enter the reference mean. Color describes magnitude, not significance or investment merit. The displayed values and references are downloadable and included in the report.
+
 ## What Sector ER Tracker is for
 
 An equity researcher can use it to assess whether payout-related valuation decomposition differences persist within industries and whether those comparisons survive uncertainty and specification changes. ER is a contribution to variation in log dividend-price ratios; it is **not** a return forecast, R-squared, Treasury-duration estimate or trading recommendation. A null result or wide interval is an informative product output.
@@ -106,3 +125,15 @@ Retain `.cruft.json`, which records initialization with `cruft create https://gi
 The source repository remains private. The generated site is published separately as the [Equity Duration ChartBook](https://lauristt.github.io/p22-equity-duration-site/index.html) from the public `Lauristt/p22-equity-duration-site` repository. After building and inspecting locally, run `uv run doit publish` with Git/gh authentication to update only its `gh-pages` branch. No WRDS credentials are needed in GitHub Actions, and no raw caches are uploaded. Publication is explicit, never part of an ordinary build. The implementation from PR #4 has been merged into `main`, which is the default branch for the build instructions above. Future substantive changes should use separate branches and teammate-reviewed pull requests; the rubric grades the `main` snapshot at the submission cutoff. Do not rewrite shared history or overwrite a teammate's Git identity.
 
 [Sector methodology](docs_src/sector_methodology.md)
+
+### Publish and verify current results
+
+After teammate review and merging, build the latest `main` with `uv run doit` and inspect the tracker’s **Forecast evaluation** and **Statistical tests** sections. The latter exposes all four robustness checks and complete aggregate CSV downloads. Calculations are unchanged by the presentation layer; individual licensed rows remain private.
+
+Run `uv run doit publish` to update the separate public site. A source merge alone does not deploy it. The build creates `site_release.json` with the source commit, a tracked-worktree-change flag and hashes of required public results. Publication rejects missing sections, empty CSVs, mismatched artifact bytes and a stale source commit. After GitHub Pages finishes deploying, run:
+
+```sh
+PYTHONPATH=src uv run python -m p22.site_release --url https://lauristt.github.io/p22-equity-duration-site/ --expected-commit "$(git rev-parse HEAD)"
+```
+
+Alternatively dispatch **Check public Pages publication** with that full commit SHA. This checks the actual deployed tracker, forecast and test downloads, PDF and notebook—not just whether the homepage responds. It does not pull fresh WRDS data or change committed analysis dates.

@@ -1,16 +1,23 @@
 name: Check public Pages publication
 on:
   workflow_dispatch:
+    inputs:
+      expected_commit:
+        description: Full source commit SHA expected on the published site
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: Verify separately published site
-        run: |
-          curl --fail --retry 3 https://lauristt.github.io/p22-equity-duration-site/
-          curl --fail --retry 3 --output /dev/null https://lauristt.github.io/p22-equity-duration-site/report/report.pdf
-# Build with WRDS locally, then run `uv run doit publish`.
-# Only generated aggregate outputs go to the public p22-equity-duration-site repo.
-# Its gh-pages branch is deployed by GitHub Pages; credentials never enter Actions.
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Verify deployed results, downloads and source revision
+        env:
+          EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+        run: PYTHONPATH=src uv run python -m p22.site_release --url https://lauristt.github.io/p22-equity-duration-site/ --expected-commit "$EXPECTED_COMMIT"
+# Publication stays explicit: build and review the merged main, then `uv run doit publish`.
+# No WRDS credentials or individual licensed observations enter Actions or Pages.
