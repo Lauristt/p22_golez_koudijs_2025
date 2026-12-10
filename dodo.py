@@ -30,6 +30,7 @@ from p22.sector.forecast_robustness import (
     ARTIFACTS as ROBUST_ARTIFACTS,
     DIRECTORY as ROBUST,
 )
+from p22.sector.payout_slope import ARTIFACTS as PAYOUT_SLOPE_ARTIFACTS
 
 DOIT_CONFIG = {
     "backend": "sqlite3",
@@ -664,6 +665,8 @@ def task_sector():
             "src/p22/sector/forecast_review.py",
             "src/p22/sector/robustness_review.py",
             "src/p22/sector/forecast_dynamics_review.py",
+            "src/p22/sector/payout_slope.py",
+            *[RESULTS / name for name in PAYOUT_SLOPE_ARTIFACTS],
             *[ROBUST / name for name in ROBUST_ARTIFACTS],
             *[CUMULATIVE / name for name in CUMULATIVE_ARTIFACTS],
             *[COMBINATION / name for name in COMBINATION_ARTIFACTS],
@@ -685,6 +688,7 @@ def task_sector():
         "task_dep": [
             "sector_estimate",
             "sector_robustness",
+            "sector_payout_slope",
             "sector_forecast_robustness",
             "data_quality",
             "sector_forecast",
@@ -813,6 +817,25 @@ def task_sector_robustness():
         ["src/p22/sector/robustness.py", RESULTS / "annual.csv"],
         [RESULTS / "var_sensitivity.csv"],
         ["sector_construct"],
+    )
+
+
+def task_sector_payout_slope():
+    """Test the paper's Figure 3 payout-ER slope across industry payout groups."""
+    from p22.sector.data import RESULTS
+    from p22.sector.payout_slope import build
+
+    return local_task(
+        build,
+        [
+            "src/p22/sector/payout_slope.py",
+            "src/p22/sector/estimate.py",
+            "src/p22/figures.py",
+            RESULTS / "annual.csv",
+            OUT / "figure_data/figure_3.csv",
+        ],
+        [RESULTS / name for name in PAYOUT_SLOPE_ARTIFACTS],
+        ["sector_construct", "figures:summary"],
     )
 
 
