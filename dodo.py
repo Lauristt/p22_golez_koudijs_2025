@@ -400,7 +400,7 @@ def build_site():
     files, report PDF, data-quality outputs and update tables are copied in after
     it, and the release manifest is written last.
     """
-    executable =Path(sys.executable).parent / (
+    executable = Path(sys.executable).parent / (
         "chartbook.exe" if sys.platform == "win32" else "chartbook"
     )
     env = dict(os.environ, LC_ALL="C", LANG="C", LC_CTYPE="C")
