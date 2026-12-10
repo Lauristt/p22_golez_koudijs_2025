@@ -2,12 +2,19 @@
 
 The agreed extension is **Sector ER Tracker**. Forecasting and its statistical tests are supplementary analyses.
 
-- **[Sector ER Tracker](sector/index.html)** — industry estimates, payout comparisons and uncertainty.
-- **[Forecast evaluation](sector/index.html#forecast-evaluation)** — out-of-sample scores and the forecast ledger.
-- **[Statistical tests and robustness](sector/index.html#forecast-robustness)** — Clark–West tests, forecast restrictions, economic value and evaluation-start sensitivity, with full CSV downloads.
-- **[Paper replication](review/replication/index.html)** and **[updated exhibits](report/report.pdf)** — original-sample results and updated results in the generated report.
-- **[Data validation](quality/checks.html)** — coverage, reconciliation and numerical gates.
-- **[Complete report](report/report.pdf)** · **[Executed data tour](cb/notebooks/lauristt--p22_golez_koudijs_2025/data_tour.html)** · **[Deployment source and artifact hashes](site_release.json)**.
+```{raw} html
+<nav id="research-results" aria-label="Research results">
+<ul>
+<li><strong><a href="sector/index.html">Sector ER Tracker</a></strong> — industry estimates, payout comparisons and uncertainty.</li>
+<li><strong><a href="sector/index.html#forecast-evaluation">Forecast evaluation</a></strong> — out-of-sample scores and the forecast ledger.</li>
+<li><strong><a href="sector/index.html#forecast-robustness">Statistical tests and robustness</a></strong> — predictive-accuracy tests, restrictions and evaluation sensitivity.</li>
+<li><strong><a href="sector/index.html#forecast-dynamics">Timing and combinations</a></strong> — cumulative forecast losses and combination results.</li>
+<li><strong><a href="review/replication/index.html">Paper replication</a></strong> and <a href="report/report.pdf">updated exhibits in the complete report</a>.</li>
+<li><strong><a href="quality/checks.html">Data validation</a></strong> — coverage, reconciliation and numerical gates.</li>
+<li><a href="cb/notebooks/lauristt--p22_golez_koudijs_2025/data_tour.html">Executed data tour</a> · <a href="site_release.json">Deployment source and artifact hashes</a>.</li>
+</ul>
+</nav>
+```
 
 The dashboard provides aggregate annual data and estimate downloads. Individual licensed stock observations remain private.
 

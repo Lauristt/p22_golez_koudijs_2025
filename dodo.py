@@ -427,6 +427,7 @@ def task_site():
             ROOT / "_output/publication/manifest.json",
             "src/p22/review_site.py",
             "src/p22/site_release.py",
+            "src/p22/navigation.py",
             OUT.parent / "sector/index.html",
             OUT.parent / "sector/industry_reference.csv",
             "src/p22/extension_report.py",
