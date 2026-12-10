@@ -173,6 +173,7 @@ def start_years_caption():
 
 # Every retained publication chart and its aggregate input has an explicit registry entry.
 EXTRA_PUBLICATION = {
+    "sector_display_comparisons.csv": RESULTS / "display_comparisons.csv",
     "var_sensitivity.csv": RESULTS / "var_sensitivity.csv",
     "industry_reference.csv": RESULTS / "industry_reference.csv",
     "annual_coverage.csv": QUALITY / "annual_coverage.csv",
@@ -221,6 +222,32 @@ def tex_escape(value):
     return s
 
 
+def detailed_robustness_panels(frame):
+    """Preserve every field and row in readable panels with repeated identifying keys."""
+    grouping = [c for c in ["model", "benchmark", "restriction"] if c in frame]
+    keys = [c for c in ["scope", "portfolio"] if c in frame]
+    for values, group in frame.groupby(grouping, sort=False, dropna=False):
+        values = values if isinstance(values, tuple) else (values,)
+        label = "; ".join(f"{key}: {value}" for key, value in zip(grouping, values))
+        remaining = [c for c in frame if c not in grouping + keys]
+        for offset in range(0, len(remaining), 4):
+            yield label, group[keys + remaining[offset:offset + 4]]
+
+
+def validate_report_coverage(manifest):
+    """Require the dashboard's core result tables in the generated report inventory."""
+    required = {
+        *(f"sector/forecast_robustness/{name}.csv" for name in
+          ["summary", "start_years", "clark_west", "restricted", "economic_value"]),
+        "sector/comparison.csv", "sector/estimates.csv", "sector/display_comparisons.csv",
+        "sector/forecast/metrics.csv", "sector/forecast/mechanism.csv",
+    }
+    included = {entry["path"] for entry in manifest if entry["kind"] == "table"}
+    missing = required - included
+    if missing:
+        raise ValueError(f"Dashboard results missing from report: {sorted(missing)}")
+
+
 def tables():
     """Enumerate every displayed results table; observation ledgers remain data files."""
     items = []
@@ -231,6 +258,11 @@ def tables():
         for n in [1, 2, 4, 5, 6, 7]:
             path = folder / f"tables/table_{n}.csv"
             items.append((path, f"{title}: Table {n}. " + table_caption(n, folder)))
+    items.extend([
+        (ROBUST / "clark_west.csv", "Detailed Clark-West tests. One-sided p-values test incremental predictive accuracy; q-values adjust across overlapping classifications. Small unadjusted p-values alone do not establish a robust forecasting gain."),
+        (ROBUST / "restricted.csv", "Detailed restricted forecasts. Positive out-of-sample R2 indicates lower error than the historical mean; intervals spanning zero do not establish improvement. The bill-rate floor uses origin-year inflation, whose December value is released after year-end."),
+        (ROBUST / "economic_value.csv", "Detailed economic-value simulation. CER gains are annual percentage points relative to the historical-mean investor under committed risk aversion and weight bounds. Transaction costs are excluded and retrospective accounts prevent interpreting these as attainable profits."),
+    ])
     for kind in ["author_common", "rebuild_common"]:
         for n in [6, 7]:
             items.append(
@@ -328,6 +360,7 @@ def tables():
             "Annual coverage reasons. Counts distinguish eligibility failures, incomplete calendar years and invalid monthly observations; unexplained omissions stop the pipeline.",
         )
     )
+    items.append((RESULTS / "display_comparisons.csv", "Descriptive industry comparisons. ER-minus-mean uses only All portfolios with identical actual regression years; aggregate checks are excluded from the reference. Blank differences identify incomparable samples. A positive difference is not statistical significance or higher expected returns."))
     return items
 
 
@@ -431,6 +464,24 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
     manifest = []
     for path, caption in tables():
         f = pd.read_csv(path)
+        if path.parent == ROBUST and path.name in {"clark_west.csv", "restricted.csv", "economic_value.csv"}:
+            for label, panel in detailed_robustness_panels(f):
+                panel = panel.copy()
+                for column in panel.select_dtypes(include="object"):
+                    panel[column] = panel[column].map(lambda x: ascii_text(x) if pd.notna(x) else "--")
+                # Wrapped fixed widths prevent long field names from overflowing.
+                panel.columns = [c.replace("_", " ") for c in panel.columns]
+                parts.append("\n\\begin{landscape}\\scriptsize\n")
+                parts.append(panel.to_latex(index=False, escape=True, longtable=True,
+                    column_format="p{4cm}p{2cm}" + "p{3cm}" * (len(panel.columns) - 2),
+                    float_format=lambda x: f"{x:.5g}", na_rep="--",
+                    caption=tex_escape(caption + " " + label)))
+                parts.append("\n\\end{landscape}\n")
+            manifest.append(dict(kind="table", path=str(path.relative_to(OUT.parent)), sha256=sha256(path)))
+            continue
+        if path.name == "display_comparisons.csv":
+            f = f[["window", "industry_name", "portfolio", "ER", "reference_mean", "ER_minus_mean"]]
+            f = f.rename(columns={"industry_name": "industry", "reference_mean": "ref mean", "ER_minus_mean": "ER minus mean"})
         if path.name == "published_comparison.csv":
             f = f.drop(columns=["status"])
             f["tolerance"] = f["tolerance"].map(lambda x: f"{x:.4g}")
@@ -609,6 +660,7 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
     parts.append(
         r"\clearpage\section{References}Golez, Benjamin, and Peter Koudijs (2025), Equity duration and predictability, Journal of Financial Economics 172, 104114. Replication package: \url{https://doi.org/10.17632/fp6fryn7h3.1}. CRSP methodology and data definitions: \url{https://www.crsp.org/}.\end{document}"
     )
+    validate_report_coverage(manifest)
     (REPORT / "report.tex").write_text("\n".join(parts))
     write_json(REPORT / "artifact_manifest.json", manifest)
     executable = shutil.which("pdflatex")
