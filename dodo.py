@@ -595,7 +595,10 @@ def task_sector():
             "src/p22/sector/comparison_view.py",
             "src/p22/sector/forecast_review.py",
             "src/p22/sector/robustness_review.py",
+            "src/p22/sector/forecast_dynamics_review.py",
             *[ROBUST / name for name in ROBUST_ARTIFACTS],
+            *[CUMULATIVE / name for name in CUMULATIVE_ARTIFACTS],
+            *[COMBINATION / name for name in COMBINATION_ARTIFACTS],
             *[FORECAST / name for name in FORECAST_ARTIFACTS],
             "src/p22/extension_report.py",
             "config/sector.json",
@@ -617,6 +620,8 @@ def task_sector():
             "sector_forecast_robustness",
             "data_quality",
             "sector_forecast",
+            "sector_forecast_cumulative",
+            "sector_forecast_combination",
         ],
     }
 

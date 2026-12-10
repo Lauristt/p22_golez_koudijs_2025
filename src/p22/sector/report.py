@@ -16,6 +16,7 @@ from .comparison_view import (
     CSS as COMPARISON_CSS,
 )
 from .forecast_robustness import DIRECTORY as ROBUST, ARTIFACTS as ROBUST_ARTIFACTS
+from .forecast_dynamics_review import dynamics_section, SITE_FILES as DYNAMICS_FILES
 
 
 def industry_reference():
@@ -100,7 +101,7 @@ Independent data checks are linked below. Remaining differences in history and a
 <p>Monthly stocks through {cfg["stock_end_month"]}; complete annual outcomes through {cfg["annual_end_year"]}.
 Current revised source snapshot: {cfg["retrieval_cutoff"]}. French 12 SIC industries are not GICS sectors.</p>
 <nav><a href="#comparison">Within-industry comparison</a><a href="#industry">Industry estimates</a>
-<a href="#forecast-evaluation">Forecast evaluation</a><a href="#forecast-robustness">Statistical tests</a><a href="#industry-reference">Industry code reference</a><a href="#method">Methods and limitations</a><a href="#downloads">Evidence files</a></nav>
+<a href="#forecast-evaluation">Forecast evaluation</a><a href="#forecast-robustness">Statistical tests</a><a href="#forecast-dynamics">Timing and combinations</a><a href="#industry-reference">Industry code reference</a><a href="#method">Methods and limitations</a><a href="#downloads">Evidence files</a></nav>
 <p><a href="../report/report.pdf">Read the complete generated report</a> · <a href="../quality/checks.html">Inspect data-validation gates</a></p><h2 id="comparison">Payout comparisons on the same years</h2>
 <p>Low minus high is a difference in decomposition shares, not a return spread.
 Industry-neutral portfolios use the same equal weights across all 12 industries on both sides.
@@ -138,6 +139,7 @@ Wide intervals and instability flags argue against ranking industries.</p>
         reference,
     )
     body += robustness_section(table)
+    body += dynamics_section(table)
     reference.to_csv(RESULTS / "industry_reference.csv", index=False)
     body += '<h2 id="industry-reference">Industry code reference</h2><p>These are the Fama–French 12 industries, defined using SIC codes. The labels below come from the <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/det_12_ind_port.html">Kenneth French Data Library industry definitions</a>. They are not GICS sectors. Our portfolio formation rules are described below; we use the industry classification, not the French portfolio return series.</p>'
     body += table(reference)
@@ -218,6 +220,10 @@ def site():
         target = destination / "forecast_robustness" / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROBUST / name, target)
+    for name in DYNAMICS_FILES:
+        target = destination / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(RESULTS / name, target)
     for name in FORECAST_ARTIFACTS:
         target = destination / "forecast" / name
         target.parent.mkdir(parents=True, exist_ok=True)
