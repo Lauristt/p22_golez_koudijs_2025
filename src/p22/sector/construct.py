@@ -9,7 +9,8 @@ import pandas as pd
 
 from ..common import write_json
 from .data import cache_dir, config, RESULTS
-from .clean import industry_map, accounting_features, attach_accounting
+from .clean import industry_map
+from .features import accounting_features, attach_accounting
 
 
 def portfolio_month(group, minimum_coverage):

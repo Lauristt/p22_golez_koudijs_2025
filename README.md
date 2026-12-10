@@ -141,3 +141,7 @@ PYTHONPATH=src uv run python -m p22.site_release --url https://lauristt.github.i
 ```
 
 Alternatively dispatch **Check public Pages publication** with that full commit SHA. This checks the actual deployed tracker, forecast and test downloads, PDF and notebook—not just whether the homepage responds. It does not pull fresh WRDS data or change committed analysis dates.
+
+### Cleaning and research features
+
+`sector_clean` writes typed stock, fiscal-accounting, cash-event and link tables under the configured data directory. `sector_features` separately applies rolling payout windows, accounting timing, historical payer screens and issuer-industry choices. `sector_construct` then forms portfolios, and estimation remains in its own tasks. This separation preserves the existing retrospective timing and portfolio definitions.

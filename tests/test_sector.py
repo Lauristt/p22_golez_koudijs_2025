@@ -192,7 +192,7 @@ def test_zero_payout_median_keeps_nonpayers_in_low_group():
 
 
 def test_cash_event_adjustment_uses_the_split_factor_before_payment():
-    from p22.sector.clean import cash_yields
+    from p22.sector.features import cash_yields
 
     events = pd.DataFrame(
         dict(
