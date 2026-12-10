@@ -14,7 +14,7 @@ def release():
     for name in REQUIRED:
         files[name] = b'a,b\n1,2\n' if name.endswith('.csv') else b'{}'
     files['report/report.pdf'] = b'%PDF-1.4\n'
-    files['sector/index.html'] = b''.join(f'<section id="{name}"></section>'.encode() for name in ['comparison','industry','forecast-evaluation','forecast-robustness'])
+    files['sector/index.html'] = b''.join(f'<section id="{name}"></section>'.encode() for name in ['comparison','industry','forecast-evaluation','forecast-robustness','forecast-dynamics'])
     files['index.html'] = b'<a href="sector/index.html#forecast-robustness">Tests</a>'
     seal(files)
     return files
