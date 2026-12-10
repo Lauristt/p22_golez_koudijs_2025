@@ -17,6 +17,7 @@ from .sector.forecast_cumulative import (
     featured as cumulative_featured,
 )
 from .sector.forecast_robustness import DIRECTORY as ROBUST
+from .sector.payout_slope import caption as payout_slope_caption
 
 REPORT = OUT.parent / "report"
 PUBLIC = ROOT / "_output/publication"
@@ -337,6 +338,7 @@ def validate_report_coverage(manifest):
         "sector/comparison.csv",
         "sector/estimates.csv",
         "sector/display_comparisons.csv",
+        "sector/payout_slope.csv",
         "sector/forecast/metrics.csv",
         "sector/forecast/mechanism.csv",
     }
@@ -393,6 +395,10 @@ def tables():
             (
                 RESULTS / "comparison.csv",
                 "Industry control. The low-minus-high ER difference and paired block interval describe association, not a return spread or a causal effect.",
+            ),
+            (
+                RESULTS / "payout_slope.csv",
+                payout_slope_caption(),
             ),
             (
                 RESULTS / "var_sensitivity.csv",
@@ -689,6 +695,19 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                     "denominator",
                 ]
             ]
+        if path == RESULTS / "payout_slope.csv":
+            # Short headers keep the table on one landscape page; years are in the caption.
+            f = pd.DataFrame(
+                {
+                    "specification": f.specification,
+                    "sample": f["sample"],
+                    "groups": f.n_groups.map(str),
+                    "slope per 10pp": f.slope_per_10pp,
+                    "lower": f.lower,
+                    "upper": f.upper,
+                    "R2": f.r_squared,
+                }
+            )
         if path == FORECAST / "metrics.csv":
             f = f[f.model == "Payout interaction"][
                 [
@@ -830,6 +849,8 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
             caption = sector_forecast_caption()
         elif path.stem == "cumulative_sse":
             caption = cumulative_caption()
+        elif path.stem == "payout_slope":
+            caption = payout_slope_caption()
         elif "sector" in path.parts:
             row = comparison[comparison.industry_id == 0].iloc[0]
             caption = f"Industry-neutral low-minus-high ER is {row.low_minus_high_ER:.3f}, with interval [{row.lower:.3f}, {row.upper:.3f}]. {interval_interpretation(row.lower, row.upper)}"
