@@ -81,10 +81,15 @@ def test_source_comparison_wording(passed, changed, missing, unexpected, expecte
 def test_detailed_panels_preserve_every_value_and_identifying_key():
     from p22.submission import detailed_robustness_panels
 
-    frame = pd.DataFrame({"scope": ["Industry A", "Industry B"],
-        "portfolio": ["Low", "High"], "model": ["Interaction"] * 2,
-        "benchmark": ["Mean"] * 2,
-        **{f"stat_{i}": [i + 0.1, i + 0.2] for i in range(9)}})
+    frame = pd.DataFrame(
+        {
+            "scope": ["Industry A", "Industry B"],
+            "portfolio": ["Low", "High"],
+            "model": ["Interaction"] * 2,
+            "benchmark": ["Mean"] * 2,
+            **{f"stat_{i}": [i + 0.1, i + 0.2] for i in range(9)},
+        }
+    )
     panels = list(detailed_robustness_panels(frame))
     for column in frame.columns.difference(["model", "benchmark"]):
         matching = [p for _, p in panels if column in p]
@@ -98,10 +103,23 @@ def test_detailed_panels_preserve_every_value_and_identifying_key():
 def test_report_coverage_rejects_website_only_statistical_tables():
     from p22.submission import validate_report_coverage
 
-    names = ["sector/display_comparisons.csv", "sector/comparison.csv", "sector/estimates.csv",
-        "sector/forecast/metrics.csv", "sector/forecast/mechanism.csv"]
-    names += [f"sector/forecast_robustness/{n}.csv" for n in
-              ["summary", "start_years", "clark_west", "restricted", "economic_value"]]
+    names = [
+        "sector/display_comparisons.csv",
+        "sector/comparison.csv",
+        "sector/estimates.csv",
+        "sector/forecast/metrics.csv",
+        "sector/forecast/mechanism.csv",
+    ]
+    names += [
+        f"sector/forecast_robustness/{n}.csv"
+        for n in [
+            "summary",
+            "start_years",
+            "clark_west",
+            "restricted",
+            "economic_value",
+        ]
+    ]
     manifest = [{"kind": "table", "path": n} for n in names]
     validate_report_coverage(manifest)
     with pytest.raises(ValueError, match="economic_value"):
