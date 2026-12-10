@@ -20,6 +20,12 @@ RESULTS = OUT.parent / "sector"
 
 
 def config():
+    """Load config/sector.json and derive the last complete annual outcome year.
+
+    The annual end year comes from the committed END_DATE: the same year if END_DATE
+    is December 31, otherwise the previous year. It must not run past the last
+    complete calendar year covered by the committed stock_end_month.
+    """
     from settings import config as setting
 
     cfg = json.loads(CONFIG.read_text())
@@ -83,6 +89,7 @@ def connection():
 
 
 def sql(db, query, params=None):
+    """Run a parameterized query and return the rows as a DataFrame."""
     with db.cursor() as cursor:
         cursor.execute(query, params)
         return pd.DataFrame(
@@ -91,6 +98,12 @@ def sql(db, query, params=None):
 
 
 def read_cache(path, db, query, params=None):
+    """Query WRDS only when ``path`` is missing, then cache the rows as Parquet.
+
+    Decimal columns become numeric, rows are sorted so repeated pulls give the same
+    bytes, and the file is written to a temporary name first so an interrupted
+    download never leaves a partial cache behind.
+    """
     if not path.exists():
         frame = sql(db, query, params)
         # Convert decimal fields to numeric without changing identifiers.
@@ -110,11 +123,15 @@ def read_cache(path, db, query, params=None):
 
 
 def cache_dir():
-    # A new reviewed cutoff creates a new vintage rather than silently mixing sources.
+    """Return the cache folder for the configured retrieval cutoff.
+
+    A new reviewed cutoff creates a new vintage rather than silently mixing sources.
+    """
     return CACHE / config()["retrieval_cutoff"]
 
 
 def targets():
+    """List every cached file that sector_fetch must produce for this vintage."""
     cfg = config()
     base = cache_dir()
     years = range(cfg["first_stock_year"], int(cfg["stock_end_month"][:4]) + 1)
@@ -130,6 +147,11 @@ def targets():
 
 
 def fetch():
+    """Download any missing cached inputs for the configured vintage.
+
+    Refuses to run if the stock endpoint is after the retrieval cutoff or if the
+    extraction settings differ from those already recorded for this cache folder.
+    """
     cfg = config()
     base = cache_dir()
     base.mkdir(parents=True, exist_ok=True)
