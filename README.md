@@ -43,6 +43,8 @@ The default `doit` target is `submission`: fetch → clean → replicate/update/
 
 Fresh retrieval builds with the downloaded data even when their hashes differ from the reviewed baseline. Differences are reported in `OUTPUT_DIR/snapshot_verification.json`, including baseline and current hashes. This report does not assert that observations changed: ordering or serialization can also change file bytes. For optional exact replay and refreshing an existing cache, see [Source snapshots](SOURCE_SNAPSHOTS.md).
 
+Data-dependent tests use the configured `DATA_DIR`, including a restored snapshot outside `_data`. They skip only when the required inputs are absent.
+
 Raw downloads are cached and resumed; an initial full WRDS build can take time. The author-package downloader retries transient HTTP/network errors up to four attempts and checks archive integrity and required members, and reports changed member hashes. If Mendeley remains unavailable, replication stops explicitly; run `uv run pytest -q` to check independent code using the inputs available locally. Hash differences are informational; do not loosen scientific validation tolerances to work around an outage. A missing subscription or failed validation stops the dependent work rather than substituting data. The PDF build stops with an installation instruction if `pdflatex` is absent.
 
 ## What the pipeline delivers

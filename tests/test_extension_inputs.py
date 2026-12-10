@@ -1,7 +1,5 @@
 """Input validation and date alignment for the proposed PayoutForecast extension."""
 
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import pytest
@@ -13,8 +11,9 @@ from p22.extension_inputs import (
     check_us_annual,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
-CLEAN_US = ROOT / "_data/clean/Data_US_1871_2022.parquet"
+from p22.common import CLEAN
+
+CLEAN_US = CLEAN / "Data_US_1871_2022.parquet"
 
 
 def fixture(n=20, start=1900):
