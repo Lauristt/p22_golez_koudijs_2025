@@ -84,6 +84,8 @@ A pooled model fits the within-industry Low/High sleeves jointly with sleeve int
 
 The report caption is generated from these outputs.
 
+**When payout helped** (`uv run doit sector_forecast_cumulative`) plots the cumulative squared-error gain of each nested model over its benchmark by target year, in the style of Goyal and Welch (2008), for the pooled within-industry sleeves and the paper-aligned market portfolio. An episode table names the best and worst years, where each curve peaks and how much the single most influential year drives the score. The build checks that every curve's final running R² equals the reported OOS R².
+
 Tests cover independent OLS calculations, training-only centering, future-data perturbations, common scoring samples, and calendar gaps. Null results are retained. The aggregate-market forecast on the authors' long series remains a sensitivity appendix. Neither forecasting exercise replaces Sector ER Tracker as the agreed extension.
 
 ### Reading industry magnitudes
