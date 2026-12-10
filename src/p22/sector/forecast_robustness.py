@@ -20,7 +20,8 @@ expanding windows and forecast ledger:
 4. Evaluation start. Expanding-window forecasts do not depend on the first
    scored year, so one ledger is scored from each configured start year.
 
-Real bills use Goyal annual data (hash-pinned in config/update_sources.json):
+Real bills use Goyal annual data (baseline hash in config/update_sources.json;
+a difference is reported, not fatal):
 the ex-ante floor uses the year-end bill yield and inflation at the origin; the
 realized bill return uses Rfree and inflation of the target year. Settings are
 in config/sector_forecast_robustness.json.

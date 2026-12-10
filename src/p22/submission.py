@@ -12,6 +12,8 @@ from .data_quality import QUALITY
 from .sector.data import RESULTS
 from .sector.forecast import DIRECTORY as FORECAST
 from .sector.forecast_robustness import DIRECTORY as ROBUST
+from .sector.forecast_cumulative import DIRECTORY as CUMULATIVE
+from .sector.forecast_cumulative import featured as cumulative_featured
 
 REPORT = OUT.parent / "report"
 PUBLIC = ROOT / "_output/publication"
@@ -171,6 +173,32 @@ def start_years_caption():
     )
 
 
+def cumulative_caption():
+    """Describe when payout information helped, from the generated episode table."""
+    e = cumulative_featured(pd.read_csv(CUMULATIVE / "episodes.csv"))
+    e = e[(e.model == "Payout interaction") & (e.benchmark == "Historical mean")]
+    pooled, market = e.iloc[0], e.iloc[1]
+    return (
+        "Cumulative squared-error gain of the payout-interaction model over the historical mean, by target year (Goyal-Welch style); "
+        "a rising line means the model forecast better that year. "
+        f"For the pooled within-industry sleeves the yearly gain is positive in {int(pooled.positive_years)} of {int(pooled.n_years)} years; "
+        f"the worst year is {int(pooled.worst_year)} and the best is {int(pooled.best_year)}, and the single most influential year "
+        f"accounts for {pooled.largest_year_share:.0%} of all absolute yearly differences. The curve ends at {pooled.final_cumulative:.3f}, "
+        f"which divided by cumulative benchmark loss is the reported R2 {pooled.final_r2:.3f}. "
+        f"For the paper-aligned market portfolio of all payers the gain is positive in {int(market.positive_years)} of {int(market.n_years)} years, "
+        f"peaking in {int(market.peak_year)} at {market.peak_cumulative:.3f} and ending at {market.final_cumulative:.3f} (R2 {market.final_r2:.3f}). "
+        "The build checks that every curve's final running R2 equals the reported OOS R2. Curves are descriptive and carry no confidence band."
+    )
+
+
+def cumulative_table_caption():
+    return (
+        "When payout information helped. For the featured classifications and each nested comparison: years with a positive yearly gain, "
+        "the best and worst single years, the share of absolute yearly differences from the most influential year, where the cumulative gain "
+        "peaks, and its final value and implied OOS R2. All classifications are in the published cumulative and episode files."
+    )
+
+
 # Every retained publication chart and its aggregate input has an explicit registry entry.
 EXTRA_PUBLICATION = {
     "sector_display_comparisons.csv": RESULTS / "display_comparisons.csv",
@@ -199,6 +227,9 @@ EXTRA_PUBLICATION = {
     "sector_forecast_restricted.csv": ROBUST / "restricted.csv",
     "sector_forecast_economic_value.csv": ROBUST / "economic_value.csv",
     "sector_forecast_start_years.csv": ROBUST / "start_years.csv",
+    "sector_forecast_cumulative.csv": CUMULATIVE / "cumulative.csv",
+    "sector_forecast_episodes.csv": CUMULATIVE / "episodes.csv",
+    "sector_forecast_cumulative_sse.svg": CUMULATIVE / "figures/cumulative_sse.svg",
 }
 
 
@@ -304,6 +335,10 @@ def tables():
             (
                 ROBUST / "start_years.csv",
                 start_years_caption(),
+            ),
+            (
+                CUMULATIVE / "episodes.csv",
+                cumulative_table_caption(),
             ),
             (
                 FORECAST / "validation.csv",
@@ -437,6 +472,8 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
             + forecast_robustness_caption()
             + " No transaction costs are charged; the bounded weight is an evaluation device, not a trading recommendation."
         )
+        + "\n\n"
+        + tex_escape("Timing. " + cumulative_caption())
         + "\n\n\\subsection{Agreed extension: Sector ER Tracker}\nThe tracker compares payout groups within industries, equal industry weights across sides, and market-wide sorts on common years. Annual stock formation uses established dividend payers and lagged accounting. The exercise uses revised accounts and is retrospective, not point-in-time.\n"
     )
     for _, r in comparison.iterrows():
@@ -556,6 +593,33 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                     "pooled_detail",
                 ]
             ]
+        if path == CUMULATIVE / "episodes.csv":
+            f = cumulative_featured(f)
+            # Short headers keep all eleven fields on one landscape page.
+            f["positive"] = [f"{p} of {n}" for p, n in zip(f.positive_years, f.n_years)]
+            f = f[
+                [
+                    "panel",
+                    "model",
+                    "benchmark",
+                    "positive",
+                    "best_year",
+                    "worst_year",
+                    "largest_year_share",
+                    "peak_year",
+                    "final_cumulative",
+                    "final_r2",
+                ]
+            ].rename(
+                columns={
+                    "best_year": "best",
+                    "worst_year": "worst",
+                    "largest_year_share": "top share",
+                    "peak_year": "peak",
+                    "final_cumulative": "final gain",
+                    "final_r2": "final R2",
+                }
+            )
         if path == ROBUST / "start_years.csv":
             f = f[
                 [
@@ -610,6 +674,7 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                 *(QUALITY / "figures").glob("*.png"),
                 *(RESULTS / "figures").glob("*.png"),
                 *(FORECAST / "figures").glob("*.png"),
+                *(CUMULATIVE / "figures").glob("*.png"),
             ]
         )
     )
@@ -622,6 +687,8 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
             caption = quality["caption"]
         elif path.stem == "forecast_r2":
             caption = sector_forecast_caption()
+        elif path.stem == "cumulative_sse":
+            caption = cumulative_caption()
         elif "sector" in path.parts:
             row = comparison[comparison.industry_id == 0].iloc[0]
             caption = f"Industry-neutral low-minus-high ER is {row.low_minus_high_ER:.3f}, with interval [{row.lower:.3f}, {row.upper:.3f}]. {interval_interpretation(row.lower, row.upper)}"
