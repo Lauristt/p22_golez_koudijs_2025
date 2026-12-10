@@ -6,19 +6,30 @@ import hashlib
 import io
 import json
 import subprocess
+from functools import lru_cache
 from pathlib import Path
 from urllib.request import urlopen
 
 from .common import ROOT
+from .navigation import verify_navigation
 from .sector.forecast_robustness import ARTIFACTS
 from .sector.forecast_dynamics_review import SITE_FILES as DYNAMICS_FILES
 
 REQUIRED = [
-    "index.html", "sector/index.html", "report/report.pdf",
+    "index.html",
+    "project_overview.html",
+    "sector/index.html",
+    "report/report.pdf",
+    "review/replication/index.html",
+    "quality/checks.html",
     "sector/display_comparisons.csv",
-    "sector/annual.csv", "sector/estimates.csv", "sector/comparison.csv",
-    "sector/forecast/metrics.csv", "sector/forecast/forecasts.csv",
-    "sector/forecast/mechanism.csv", "sector/forecast/validation.csv",
+    "sector/annual.csv",
+    "sector/estimates.csv",
+    "sector/comparison.csv",
+    "sector/forecast/metrics.csv",
+    "sector/forecast/forecasts.csv",
+    "sector/forecast/mechanism.csv",
+    "sector/forecast/validation.csv",
     "cb/notebooks/lauristt--p22_golez_koudijs_2025/data_tour.html",
     *[f"sector/forecast_robustness/{name}" for name in ARTIFACTS],
     *[f"sector/{name}" for name in DYNAMICS_FILES],
@@ -27,6 +38,7 @@ REQUIRED = [
 
 def verify(read, expected_commit=None):
     """Reject stale releases, missing sections, empty CSVs or mismatched artifact bytes."""
+    read = lru_cache(maxsize=None)(read)
     manifest = json.loads(read("site_release.json"))
     if expected_commit and manifest["source_commit"] != expected_commit:
         raise ValueError("Published source commit does not match the expected revision")
@@ -41,24 +53,34 @@ def verify(read, expected_commit=None):
         if name.endswith(".pdf") and not data.startswith(b"%PDF"):
             raise ValueError(f"Invalid PDF: {name}")
         if name == "sector/index.html":
-            for anchor in ["comparison", "industry", "forecast-evaluation", "forecast-robustness", "forecast-dynamics"]:
+            for anchor in [
+                "comparison",
+                "industry",
+                "forecast-evaluation",
+                "forecast-robustness",
+                "forecast-dynamics",
+            ]:
                 if f'id="{anchor}"'.encode() not in data:
                     raise ValueError(f"Missing dashboard section: {anchor}")
-        if name == "index.html" and b"sector/index.html#forecast-robustness" not in data:
-            raise ValueError("Homepage lacks a direct statistical-results link")
+    verify_navigation(read)
     return manifest
 
 
 def build_manifest(site=ROOT / "docs"):
     """Generate deterministic source and content provenance after all site copies finish."""
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    revision = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+    ).strip()
     dirty = subprocess.run(["git", "diff", "--quiet", "HEAD"], cwd=ROOT).returncode
     if dirty not in [0, 1]:
         raise RuntimeError("Cannot inspect source-tree state")
     manifest = {
         "source_commit": revision,
         "tracked_worktree_changes": bool(dirty),
-        "artifacts": {name: hashlib.sha256((site / name).read_bytes()).hexdigest() for name in REQUIRED},
+        "artifacts": {
+            name: hashlib.sha256((site / name).read_bytes()).hexdigest()
+            for name in REQUIRED
+        },
     }
     (site / "site_release.json").write_text(json.dumps(manifest, indent=2) + "\n")
     verify(lambda name: (site / name).read_bytes(), revision)
@@ -71,11 +93,13 @@ def main():
     parser.add_argument("--site", type=Path, default=ROOT / "docs")
     parser.add_argument("--expected-commit")
     args = parser.parse_args()
+
     def read(name):
         if args.url:
             with urlopen(args.url.rstrip("/") + "/" + name, timeout=30) as response:
                 return response.read()
         return (args.site / name).read_bytes()
+
     result = verify(read, args.expected_commit)
     print(f"Verified {len(REQUIRED)} site artifacts from {result['source_commit']}")
 
