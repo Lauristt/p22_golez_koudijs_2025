@@ -85,6 +85,18 @@ def test_full_submission_with_fresh_output_and_relocated_data(tmp_path):
     assert json.loads((output / "snapshot_verification.json").read_text())["passed"]
     assert "Source comparison: 0 changed" in result.stdout
     assert "baseline input files match" in (output / "report/report.tex").read_text()
+    # A report built without old auxiliary files must converge to the same PDF.
+    from p22.latex import compile_report
+
+    fresh_report = tmp_path / "fresh_report"
+    shutil.copytree(output / "report", fresh_report)
+    for suffix in ("aux", "out", "toc", "lof", "lot", "pdf", "log"):
+        (fresh_report / f"report.{suffix}").unlink(missing_ok=True)
+    compile_report(fresh_report)
+    assert (fresh_report / "report.pdf").read_bytes() == (
+        output / "report/report.pdf"
+    ).read_bytes()
+
     repeat = subprocess.run(
         [sys.executable, "-m", "doit"],
         cwd=tmp_path,

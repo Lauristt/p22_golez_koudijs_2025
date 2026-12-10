@@ -829,6 +829,7 @@ def task_final_report():
 
     dependencies = [
         "src/p22/submission.py",
+        "src/p22/latex.py",
         OUT.parent / "snapshot_verification.json",
         *table_targets(TABLES),
         *VALIDATION,
