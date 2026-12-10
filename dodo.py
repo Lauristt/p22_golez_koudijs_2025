@@ -66,6 +66,13 @@ def run(stage, group=None):
 
 
 def stage(name, deps, targets, task_dep=(), group=None):
+    """Build a doit task that runs one p22.run stage.
+
+    Every stage depends on the shared COMMON files (settings, replication config,
+    lockfile and this dodo.py) plus its own ``deps``. Because files are compared by
+    MD5, editing any shared file, for example END_DATE in src/settings.py, marks
+    every stage built here out of date, so the next doit run reruns them.
+    """
     return {
         "actions": [(run, [name, group])],
         "file_dep": list(map(str, [*COMMON, "src/p22/run.py", *deps])),
@@ -76,6 +83,7 @@ def stage(name, deps, targets, task_dep=(), group=None):
 
 
 def table_targets(numbers):
+    """List the CSV, HTML and LaTeX output paths for the given table numbers."""
     return [
         OUT / f"tables/table_{n}.{ext}"
         for n in numbers
@@ -84,6 +92,7 @@ def table_targets(numbers):
 
 
 def figure_targets(names):
+    """List the PNG and SVG output paths for the given figure names."""
     return [OUT / f"figures/{name}.{ext}" for name in names for ext in ["png", "svg"]]
 
 
@@ -98,6 +107,11 @@ def task_fetch():
 
 
 def cleaned(group):
+    """Return the tidy Parquet files that the ingest stage writes for a source group.
+
+    The history group writes one file per source workbook; the summary group writes
+    author_summary.parquet; every other group writes a single <group>.parquet.
+    """
     if group == "history":
         return [CLEAN / (Path(n).stem + ".parquet") for n in GROUP_FILES[group]]
     return [
