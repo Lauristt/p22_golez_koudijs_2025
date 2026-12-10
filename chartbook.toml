@@ -446,6 +446,24 @@ sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annua
 providers = ["WRDS", "Kenneth French", "FRED"]
 provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
 
+[dataframes.sector_forecast_combination_metrics]
+name = "Sector PayoutForecast combination scores"
+path = "_output/publication/sector_forecast_combination_metrics.csv"
+description = "Sector PayoutForecast combination scores"
+docs = "Supplementary analysis (sector/forecast_combination.py, config/sector_forecast_combination.json). Out-of-sample R2 against the historical mean, with calendar-aware bootstrap intervals, for the mean and DMSPE combinations and their two components, for every classification. Component rows reproduce the baseline metrics. Portfolio aggregates only."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL"]
+providers = ["WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
+[dataframes.sector_forecast_combination_weights]
+name = "Sector PayoutForecast DMSPE weights"
+path = "_output/publication/sector_forecast_combination_weights.csv"
+description = "Sector PayoutForecast DMSPE weights"
+docs = "Supplementary analysis. Discounted-MSPE weight on each component by classification and target year, computed only from target years realized before the forecast origin. Portfolio aggregates only."
+sources = ["WRDS CRSP monthly CIZ and cash distributions", "WRDS Compustat annual fundamentals", "CRSP-Compustat link history", "Kenneth French SIC industry mapping", "FRED CPIAUCSL"]
+providers = ["WRDS", "Kenneth French", "FRED"]
+provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
+
 [charts.sector_forecast_cumulative_sse]
 name = "Sector PayoutForecast cumulative squared-error gain"
 path = "_output/publication/sector_forecast_cumulative_sse.svg"

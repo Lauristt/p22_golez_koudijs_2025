@@ -1,0 +1,6 @@
+{
+  "components": ["Dividend yield", "Payout interaction"],
+  "discount": 0.9,
+  "minimum_history": 5,
+  "note": "Standard settings from Stock and Watson (2004) and Rapach, Strauss and Zhou (2010): DMSPE weights with discount 0.9; equal weights until five past target years have been scored. Chosen before these results were viewed but not preregistered. Intervals reuse config/sector_forecast.json."
+}
