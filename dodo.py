@@ -25,6 +25,10 @@ from p22.sector.forecast_cumulative import (
     ARTIFACTS as CUMULATIVE_ARTIFACTS,
     DIRECTORY as CUMULATIVE,
 )
+from p22.sector.forecast_combination import (
+    ARTIFACTS as COMBINATION_ARTIFACTS,
+    DIRECTORY as COMBINATION,
+)
 
 DOIT_CONFIG = {
     "backend": "sqlite3",
@@ -706,6 +710,25 @@ def task_sector_forecast_cumulative():
     )
 
 
+def task_sector_forecast_combination():
+    """Mean and DMSPE combinations of the dividend-yield and payout forecasts."""
+    from p22.sector.forecast_combination import build
+
+    return local_task(
+        build,
+        [
+            "src/p22/sector/forecast_combination.py",
+            "src/p22/sector/forecast.py",
+            "config/sector_forecast.json",
+            "config/sector_forecast_combination.json",
+            FORECAST / "forecasts.csv",
+            FORECAST / "metrics.csv",
+        ],
+        [COMBINATION / n for n in COMBINATION_ARTIFACTS],
+        ["sector_forecast"],
+    )
+
+
 def task_sector_robustness():
     """Add the two-state VAR forecasting-specification sensitivity."""
     from p22.sector.robustness import build
@@ -835,6 +858,7 @@ def task_final_report():
         *[FORECAST / n for n in FORECAST_ARTIFACTS],
         *[ROBUST / n for n in ROBUST_ARTIFACTS],
         *[CUMULATIVE / n for n in CUMULATIVE_ARTIFACTS],
+        *[COMBINATION / n for n in COMBINATION_ARTIFACTS],
     ]
     return local_task(
         report,
@@ -851,6 +875,7 @@ def task_final_report():
             "sector_forecast",
             "sector_forecast_robustness",
             "sector_forecast_cumulative",
+            "sector_forecast_combination",
             "data_quality",
             "snapshot",
         ],
