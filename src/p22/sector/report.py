@@ -74,22 +74,7 @@ def build():
     annual = pd.read_csv(RESULTS / "annual.csv")
     comparison = pd.read_csv(RESULTS / "comparison.csv")
     audit = json.loads((RESULTS / "construction.json").read_text())
-    cols = [
-        "industry_name",
-        "portfolio",
-        "window_start",
-        "window_end",
-        "n_obs",
-        "ER",
-        "ER_lower",
-        "ER_upper",
-        "EDG",
-        "EDG_lower",
-        "EDG_upper",
-        "denominator",
-        "quality_flags",
-    ]
-    full = est[est.window == "full"]
+    full =est[est.window == "full"]
     latest = est[
         (est.estimate_asof == cfg["annual_end_year"])
         & (est.portfolio == "All")
