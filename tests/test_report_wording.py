@@ -107,6 +107,7 @@ def test_report_coverage_rejects_website_only_statistical_tables():
         "sector/display_comparisons.csv",
         "sector/comparison.csv",
         "sector/estimates.csv",
+        "sector/payout_slope.csv",
         "sector/forecast/metrics.csv",
         "sector/forecast/mechanism.csv",
     ]

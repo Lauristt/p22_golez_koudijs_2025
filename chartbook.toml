@@ -254,6 +254,26 @@ description = "Two-state VAR sensitivity"
 docs = "sector/annual.csv -> sector/robustness.py; aggregate cash portfolio states from CRSP, Compustat and FRED."
 sources = ["WRDS CRSP/Compustat; FRED CPIAUCSL"]
 
+[dataframes.sector_payout_slope]
+name = "Figure 3 across industry payout groups"
+path = "_output/publication/sector_payout_slope.csv"
+description = "Figure 3 across industry payout groups"
+docs = "Exploratory, added after the tracker estimates were inspected. sector/annual.csv -> sector/payout_slope.py; ER per 10 payout points across and within the 24 industry payout groups on common years, joint stationary-bootstrap intervals, and the replication's Figure 3 slope for reference."
+sources = ["WRDS CRSP/Compustat; FRED CPIAUCSL; Kenneth French SIC 12 industries; replication Tables 4-7"]
+
+[dataframes.sector_payout_slope_points]
+name = "Industry payout group ER and payout points"
+path = "_output/publication/sector_payout_slope_points.csv"
+description = "Industry payout group ER and payout points"
+docs = "sector/annual.csv -> sector/payout_slope.py; each group's ER, interval, flags and average payout on the common years and on its own full sample. Portfolio aggregates only."
+sources = ["WRDS CRSP/Compustat; FRED CPIAUCSL; Kenneth French SIC 12 industries"]
+
+[charts.sector_payout_slope]
+name = "Figure 3 across industry payout groups"
+path = "_output/publication/sector_payout_slope.svg"
+dataframe = "sector_payout_slope_points"
+docs = "Exploratory. ER against average payout for each industry's Low and High payout groups, the fit across groups and the slope of the paper's Figure 3; flagged estimates are ringed."
+
 [dataframes.industry_reference]
 name = "Industry code reference"
 path = "_output/publication/industry_reference.csv"

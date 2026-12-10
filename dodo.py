@@ -30,6 +30,7 @@ from p22.sector.forecast_robustness import (
     ARTIFACTS as ROBUST_ARTIFACTS,
     DIRECTORY as ROBUST,
 )
+from p22.sector.payout_slope import ARTIFACTS as PAYOUT_SLOPE_ARTIFACTS
 
 DOIT_CONFIG = {
     "backend": "sqlite3",
@@ -664,6 +665,8 @@ def task_sector():
             "src/p22/sector/forecast_review.py",
             "src/p22/sector/robustness_review.py",
             "src/p22/sector/forecast_dynamics_review.py",
+            "src/p22/sector/payout_slope.py",
+            *[RESULTS / name for name in PAYOUT_SLOPE_ARTIFACTS],
             *[ROBUST / name for name in ROBUST_ARTIFACTS],
             *[CUMULATIVE / name for name in CUMULATIVE_ARTIFACTS],
             *[COMBINATION / name for name in COMBINATION_ARTIFACTS],
@@ -685,6 +688,7 @@ def task_sector():
         "task_dep": [
             "sector_estimate",
             "sector_robustness",
+            "sector_payout_slope",
             "sector_forecast_robustness",
             "data_quality",
             "sector_forecast",
@@ -816,6 +820,25 @@ def task_sector_robustness():
     )
 
 
+def task_sector_payout_slope():
+    """Test the paper's Figure 3 payout-ER slope across industry payout groups."""
+    from p22.sector.data import RESULTS
+    from p22.sector.payout_slope import build
+
+    return local_task(
+        build,
+        [
+            "src/p22/sector/payout_slope.py",
+            "src/p22/sector/estimate.py",
+            "src/p22/figures.py",
+            RESULTS / "annual.csv",
+            OUT / "figure_data/figure_3.csv",
+        ],
+        [RESULTS / name for name in PAYOUT_SLOPE_ARTIFACTS],
+        ["sector_construct", "figures:summary"],
+    )
+
+
 def task_cross_update():
     """Complete updated cross-sectional Tables 6/7 and Figure 3."""
     from p22.cross_update import build
@@ -913,6 +936,7 @@ def task_final_report():
         RESULTS / "comparison.csv",
         RESULTS / "display_comparisons.csv",
         RESULTS / "var_sensitivity.csv",
+        RESULTS / "payout_slope.csv",
         RESULTS / "estimates.csv",
         UPDATE / "comparison.csv",
         *[UPDATE / f"tables/table_{n}.csv" for n in TABLES],
@@ -927,6 +951,7 @@ def task_final_report():
         ),
         QUALITY / "figures/data_validation.png",
         RESULTS / "figures/sector_comparison.png",
+        RESULTS / "figures/payout_slope.png",
         UPDATE / "figures/figure_1.png",
         UPDATE / "figures/figure_3.png",
         *[DIRECTORY / n for n in ARTIFACTS],
