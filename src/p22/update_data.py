@@ -40,7 +40,7 @@ def fetch():
     if digest != SOURCE["sha256"]:
         print(
             f"Source difference: {RAW_GOYAL.name} SHA-256 {digest} differs "
-            f"from baseline {SOURCE["sha256"]}; continuing with downloaded data."
+            f"from baseline {SOURCE['sha256']}; continuing with downloaded data."
         )
 
 
