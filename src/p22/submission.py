@@ -605,13 +605,15 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                 ]
             ]
         if path == CUMULATIVE / "episodes.csv":
-            f = cumulative_featured(f)[
+            f = cumulative_featured(f)
+            # Short headers keep all eleven fields on one landscape page.
+            f["positive"] = [f"{p} of {n}" for p, n in zip(f.positive_years, f.n_years)]
+            f = f[
                 [
                     "panel",
                     "model",
                     "benchmark",
-                    "positive_years",
-                    "n_years",
+                    "positive",
                     "best_year",
                     "worst_year",
                     "largest_year_share",
@@ -619,7 +621,16 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                     "final_cumulative",
                     "final_r2",
                 ]
-            ]
+            ].rename(
+                columns={
+                    "best_year": "best",
+                    "worst_year": "worst",
+                    "largest_year_share": "top share",
+                    "peak_year": "peak",
+                    "final_cumulative": "final gain",
+                    "final_r2": "final R2",
+                }
+            )
         if path == ROBUST / "start_years.csv":
             f = f[
                 [
