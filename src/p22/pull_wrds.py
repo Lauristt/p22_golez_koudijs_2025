@@ -37,6 +37,7 @@ def pull():
     if not missing:
         return
     import pandas as pd
+
     from .sector.data import connection, sql
 
     WRDS.mkdir(parents=True, exist_ok=True)

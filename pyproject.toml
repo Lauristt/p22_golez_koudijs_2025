@@ -54,6 +54,18 @@ filterwarnings = ["ignore::Warning"]
 
 [tool.ruff]
 line-length = 88
+# The p22 package lives under src/; this lets import sorting treat it as first-party.
+src = [".", "src"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# These entry points must put src/ on sys.path before importing p22.
+"dodo.py" = ["E402"]
+"src/watch_pipeline.py" = ["E402"]
+"tests/test_pipeline.py" = ["E402"]
+
+[tool.ruff.lint.isort]
+# Keep "A as B, C as D" imports from one module in a single statement.
+combine-as-imports = true

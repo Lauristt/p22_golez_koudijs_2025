@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+
 from .common import ROOT
 
 SITE_REPO = "Lauristt/p22-equity-duration-site"

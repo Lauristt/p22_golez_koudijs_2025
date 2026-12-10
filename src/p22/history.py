@@ -7,7 +7,6 @@ from .common import CLEAN, OUT, settings, write_json
 from .econometrics import acf1, olsnw, regression, shares
 from .output import SUMMARY_ROWS, predictive_rows, save_table
 
-
 US = "Data_US_1871_2022"
 
 

@@ -2,7 +2,8 @@
 
 import json
 import shutil
-from .common import ROOT, OUT
+
+from .common import OUT, ROOT
 from .extension_report import page
 
 

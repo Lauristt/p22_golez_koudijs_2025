@@ -2,9 +2,10 @@
 
 import numpy as np
 import pandas as pd
+
 from ..common import CLEAN, write_json
-from .data import RESULTS, cache_dir, config
 from .construct import annualize
+from .data import RESULTS, cache_dir, config
 
 
 def memberships(january, minimum):

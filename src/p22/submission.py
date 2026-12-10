@@ -2,19 +2,21 @@
 
 import json
 import math
-import os
 import shutil
-import subprocess
 from pathlib import Path
+
 import pandas as pd
-from .common import OUT, ROOT, write_json, sha256
+
+from .common import OUT, ROOT, sha256, write_json
 from .data_quality import QUALITY
 from .sector.data import RESULTS
 from .sector.forecast import DIRECTORY as FORECAST
-from .sector.forecast_robustness import DIRECTORY as ROBUST
-from .sector.forecast_cumulative import DIRECTORY as CUMULATIVE
-from .sector.forecast_cumulative import featured as cumulative_featured
 from .sector.forecast_combination import DIRECTORY as COMBINATION
+from .sector.forecast_cumulative import (
+    DIRECTORY as CUMULATIVE,
+    featured as cumulative_featured,
+)
+from .sector.forecast_robustness import DIRECTORY as ROBUST
 
 REPORT = OUT.parent / "report"
 PUBLIC = ROOT / "_output/publication"
@@ -859,8 +861,9 @@ pd.Series(fit(pairs(market), config()))"""
     )
     # Kernel inherits the active uv environment; force its executable via a temporary spec.
     import sys
-    from jupyter_client.kernelspec import KernelSpecManager
     from tempfile import TemporaryDirectory
+
+    from jupyter_client.kernelspec import KernelSpecManager
 
     with TemporaryDirectory() as directory:
         kernel = Path(directory) / "p22"

@@ -2,11 +2,12 @@
 
 import numpy as np
 import pandas as pd
-from .common import CLEAN, OUT, settings, write_json
+
 from . import portfolios
-from .ingest import PORTFOLIOS
-from .figures import theme, save
+from .common import CLEAN, OUT, settings, write_json
 from .econometrics import regression
+from .figures import save, theme
+from .ingest import PORTFOLIOS
 from .sector.data import RESULTS
 
 

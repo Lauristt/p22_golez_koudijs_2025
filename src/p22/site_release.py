@@ -12,8 +12,8 @@ from urllib.request import urlopen
 
 from .common import ROOT
 from .navigation import verify_navigation
-from .sector.forecast_robustness import ARTIFACTS
 from .sector.forecast_dynamics_review import SITE_FILES as DYNAMICS_FILES
+from .sector.forecast_robustness import ARTIFACTS
 
 REQUIRED = [
     "index.html",

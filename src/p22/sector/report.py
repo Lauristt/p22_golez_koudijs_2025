@@ -3,20 +3,22 @@
 import json
 import re
 import shutil
+
 import pandas as pd
+
 from ..common import ROOT, sha256, write_json
 from ..extension_report import page, table as base_table
-from .data import RESULTS, cache_dir, config
-from .forecast import DIRECTORY as FORECAST, ARTIFACTS as FORECAST_ARTIFACTS
-from .forecast_review import forecast_section
-from .robustness_review import robustness_section
 from .comparison_view import (
+    CSS as COMPARISON_CSS,
     comparisons,
     render as render_comparisons,
-    CSS as COMPARISON_CSS,
 )
-from .forecast_robustness import DIRECTORY as ROBUST, ARTIFACTS as ROBUST_ARTIFACTS
-from .forecast_dynamics_review import dynamics_section, SITE_FILES as DYNAMICS_FILES
+from .data import RESULTS, cache_dir, config
+from .forecast import ARTIFACTS as FORECAST_ARTIFACTS, DIRECTORY as FORECAST
+from .forecast_dynamics_review import SITE_FILES as DYNAMICS_FILES, dynamics_section
+from .forecast_review import forecast_section
+from .forecast_robustness import ARTIFACTS as ROBUST_ARTIFACTS, DIRECTORY as ROBUST
+from .robustness_review import robustness_section
 
 
 def industry_reference():
@@ -74,22 +76,7 @@ def build():
     annual = pd.read_csv(RESULTS / "annual.csv")
     comparison = pd.read_csv(RESULTS / "comparison.csv")
     audit = json.loads((RESULTS / "construction.json").read_text())
-    cols = [
-        "industry_name",
-        "portfolio",
-        "window_start",
-        "window_end",
-        "n_obs",
-        "ER",
-        "ER_lower",
-        "ER_upper",
-        "EDG",
-        "EDG_lower",
-        "EDG_upper",
-        "denominator",
-        "quality_flags",
-    ]
-    full = est[est.window == "full"]
+    full =est[est.window == "full"]
     latest = est[
         (est.estimate_asof == cfg["annual_end_year"])
         & (est.portfolio == "All")
@@ -243,8 +230,9 @@ def site():
 
 def render_figures(estimates, comparison):
     """Render the paired differences with their joint uncertainty at publication size."""
-    from ..figures import theme, save
     import matplotlib.pyplot as plt
+
+    from ..figures import save, theme
 
     theme()
     fig, ax = plt.subplots(figsize=(7, 3.6), layout="constrained")

@@ -1,9 +1,9 @@
 """Compile reports until LaTeX auxiliary state and table widths converge."""
 
 import os
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 
 RERUN_MESSAGES = (
     "table widths have changed",

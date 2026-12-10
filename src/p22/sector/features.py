@@ -1,11 +1,13 @@
 """Prepare payout signals, historical eligibility and issuer assignments from tidy data."""
 
 import json
+
 import numpy as np
 import pandas as pd
+
 from ..common import CLEAN, ROOT, write_json
-from .data import cache_dir, config, RESULTS
 from .clean import industry_map, tidy_accounts
+from .data import RESULTS, cache_dir, config
 
 
 def accounting_features(frame, cfg):
@@ -31,14 +33,18 @@ def attach_accounting(stocks, accounts, links, timing="reporting_availability"):
     """Join date-valid links, then select accounts using the requested timing rule."""
     s = stocks.copy()
     s["formation_date"] = s.date - pd.offsets.MonthEnd(1)
-    l = links.copy()
-    l["permno"] = pd.to_numeric(l.lpermno, errors="coerce")
-    l = l.dropna(subset=["permno"])
-    l["permno"] = l.permno.astype(int)
-    l["linkdt"] = pd.to_datetime(l.linkdt)
-    l["linkenddt"] = pd.to_datetime(l.linkenddt).fillna(pd.Timestamp.max.normalize())
+    link = links.copy()
+    link["permno"] = pd.to_numeric(link.lpermno, errors="coerce")
+    link = link.dropna(subset=["permno"])
+    link["permno"] = link.permno.astype(int)
+    link["linkdt"] = pd.to_datetime(link.linkdt)
+    link["linkenddt"] = pd.to_datetime(link.linkenddt).fillna(
+        pd.Timestamp.max.normalize()
+    )
     s["_row"] = np.arange(len(s))
-    joined = s[["_row", "permno", "formation_date"]].merge(l, on="permno", how="inner")
+    joined = s[["_row", "permno", "formation_date"]].merge(
+        link, on="permno", how="inner"
+    )
     joined = joined[
         (joined.formation_date >= joined.linkdt)
         & (joined.formation_date <= joined.linkenddt)

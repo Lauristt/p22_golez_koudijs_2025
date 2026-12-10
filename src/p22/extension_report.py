@@ -1,6 +1,7 @@
 """Generate a portable, self-contained research review page and vector figures."""
 
 from html import escape
+
 import matplotlib
 
 matplotlib.use("Agg")

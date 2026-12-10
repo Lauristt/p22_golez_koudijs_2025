@@ -1,8 +1,10 @@
 """Normalize source stock, accounting and cash-event tables without research features."""
 
 import re
+
 import numpy as np
 import pandas as pd
+
 from ..common import CLEAN, write_json
 from .data import cache_dir, config
 

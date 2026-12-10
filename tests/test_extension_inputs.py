@@ -4,14 +4,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from p22.common import CLEAN
 from p22.extension_inputs import (
     InputValidationError,
     assert_valid,
     build_features,
     check_us_annual,
 )
-
-from p22.common import CLEAN
 
 CLEAN_US = CLEAN / "Data_US_1871_2022.parquet"
 

@@ -38,18 +38,14 @@ from ..update_data import RAW_GOYAL, SOURCE
 from .data import RESULTS
 from .forecast import (
     DIRECTORY as FORECAST,
-)
-from .forecast import (
     KEYS,
     MODELS,
     POOLED,
     design,
     fit_predict,
     forecast,
-    score,
-)
-from .forecast import (
     load_config as forecast_config,
+    score,
 )
 
 CONFIG = ROOT / "config/sector_forecast_robustness.json"

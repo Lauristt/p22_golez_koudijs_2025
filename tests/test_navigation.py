@@ -1,15 +1,15 @@
 """Prevent Markdown pseudo-anchors and validate real published navigation destinations."""
 
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 from urllib.parse import urljoin
 
 import pytest
+from test_site_release import release, seal
 
 from p22.navigation import NAVIGATION, Page, resolve_target, verify_navigation
-from test_site_release import release, seal
 from p22.site_release import verify
 
 
