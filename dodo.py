@@ -384,6 +384,7 @@ def accept():
 
 
 def task_accept():
+    """Fail unless the rebuilt baseline passes data checks and matches the tables."""
     return {"actions": [accept], "task_dep": ["replicate"]}
 
 
@@ -393,7 +394,13 @@ def task_checks():
 
 
 def build_site():
-    executable = Path(sys.executable).parent / (
+    """Build the ChartBook site, then copy the report, tracker and checks into docs/.
+
+    ChartBook's forced rebuild clears docs/, so the review pages, Sector ER Tracker
+    files, report PDF, data-quality outputs and update tables are copied in after
+    it, and the release manifest is written last.
+    """
+    executable =Path(sys.executable).parent / (
         "chartbook.exe" if sys.platform == "win32" else "chartbook"
     )
     env = dict(os.environ, LC_ALL="C", LANG="C", LC_CTYPE="C")
@@ -495,6 +502,7 @@ def task_site():
 
 # Licensed-data stages in the full submission; skipped by the public CI profile.
 def task_sector_fetch():
+    """Cache CRSP/Compustat/link data from WRDS, French SIC map and FRED CPI."""
     from p22.sector.data import fetch, targets
 
     return {
@@ -604,6 +612,7 @@ def task_sector_construct():
 
 
 def task_sector_estimate():
+    """Estimate ER/EDG per industry and payout group, full sample and rolling."""
     from p22.sector.data import RESULTS
     from p22.sector.estimate import build
 
@@ -625,6 +634,7 @@ def task_sector_estimate():
 
 
 def task_sector():
+    """Render the Sector ER Tracker dashboard from estimates and forecast results."""
     from p22.sector.data import RESULTS, cache_dir
     from p22.sector.report import build
 
@@ -685,6 +695,7 @@ def task_sector():
 
 
 def task_sector_site():
+    """Copy the Sector ER Tracker files into docs/sector after the ChartBook build."""
     from p22.sector.report import site
 
     # Always recopy after ChartBook's clean rebuild. Never scheduled in CI/Pages.
