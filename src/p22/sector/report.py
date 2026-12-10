@@ -83,7 +83,7 @@ def build():
     annual = pd.read_csv(RESULTS / "annual.csv")
     comparison = pd.read_csv(RESULTS / "comparison.csv")
     audit = json.loads((RESULTS / "construction.json").read_text())
-    full =est[est.window == "full"]
+    full = est[est.window == "full"]
     latest = est[
         (est.estimate_asof == cfg["annual_end_year"])
         & (est.portfolio == "All")
@@ -121,7 +121,7 @@ Wide intervals and instability flags argue against ranking industries.</p>
             else "Full-sample estimates, including aggregate-market sanity check"
         )
         body += (
-            f'<details{" open" if window == "full" else ""}><summary>{title}</summary>'
+            f"<details{' open' if window == 'full' else ''}><summary>{title}</summary>"
         )
         body += (
             render_comparisons(display[display.window == window], names) + "</details>"
