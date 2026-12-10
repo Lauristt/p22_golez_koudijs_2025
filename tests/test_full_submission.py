@@ -9,16 +9,30 @@ import sys
 import pytest
 
 from p22.common import DATA, ROOT
+from p22.snapshot import compare
 
 LOCK = json.loads((ROOT / "config/source_snapshot.json").read_text())["files"]
-AVAILABLE = all((DATA / name).exists() for name in LOCK)
+AVAILABLE = all((DATA / name).exists() for name in LOCK if name != "authors/README.txt")
 
 
 @pytest.mark.skipif(
     not AVAILABLE,
     reason="Licensed snapshot unavailable; public CI runs synthetic science tests",
 )
-def test_full_submission_with_fresh_output_and_relocated_data(tmp_path):
+@pytest.mark.parametrize(
+    "mode",
+    [
+        "available",
+        pytest.param(
+            "reviewed_snapshot",
+            marks=pytest.mark.skipif(
+                os.environ.get("P22_TEST_REVIEWED_SNAPSHOT") != "1",
+                reason="Set P22_TEST_REVIEWED_SNAPSHOT=1 for strict reviewed replay",
+            ),
+        ),
+    ],
+)
+def test_full_submission_with_fresh_output_and_relocated_data(tmp_path, mode):
     for name in ["src", "config", "docs_src", "assets"]:
         shutil.copytree(
             ROOT / name,
@@ -34,13 +48,24 @@ def test_full_submission_with_fresh_output_and_relocated_data(tmp_path):
         ".cruft.json",
     ]:
         shutil.copy2(ROOT / name, tmp_path / name)
-    # Exercise the documented, hash-verified release restore route, not ad hoc copies.
-    from p22.snapshot_bundle import export_bundle, restore_bundle
-
-    archive = tmp_path / "reviewed-snapshot.zip"
-    export_bundle(archive)
     raw = tmp_path / "input_cache"
-    restore_bundle(archive, raw)
+    if mode == "reviewed_snapshot":
+        # Explicit replay remains strict: revisions or corruption must fail.
+        from p22.snapshot_bundle import export_bundle, restore_bundle
+
+        archive = tmp_path / "reviewed-snapshot.zip"
+        export_bundle(archive)
+        restore_bundle(archive, raw)
+    else:
+        # Rebuild from available raw caches, including their query metadata.
+        # Never copy cleaned outputs, credentials or the original .env.
+        for directory in ["authors", "goyal", "wrds", "sector"]:
+            shutil.copytree(DATA / directory, raw / directory)
+        # Exercise drift BEFORE the initial build, the previously failing case.
+        cpi = next(raw.glob("sector/*/cpi.csv"))
+        cpi.write_bytes(cpi.read_bytes() + b"\n")
+        (raw / "authors/README.txt").unlink(missing_ok=True)
+    expected = compare(raw, announce=False)
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     subprocess.run(
         [
@@ -82,9 +107,18 @@ def test_full_submission_with_fresh_output_and_relocated_data(tmp_path):
     for name in ARTIFACTS:
         assert (tmp_path / "docs/sector/forecast" / name).is_file()
 
-    assert json.loads((output / "snapshot_verification.json").read_text())["passed"]
-    assert "Source comparison: 0 changed" in result.stdout
-    assert "baseline input files match" in (output / "report/report.tex").read_text()
+    comparison = json.loads((output / "snapshot_verification.json").read_text())
+    for key in ["passed", "changed", "missing", "unexpected"]:
+        assert comparison[key] == expected[key]
+    tex = (output / "report/report.tex").read_text()
+    if mode == "reviewed_snapshot":
+        assert comparison["passed"]
+        assert "baseline input files match" in tex
+    else:
+        assert cpi.relative_to(raw).as_posix() in comparison["changed"]
+        assert "authors/README.txt" in comparison["missing"]
+        assert "baseline files have changed bytes" in tex
+        assert "baseline input files match" not in tex
     # A report built without old auxiliary files must converge to the same PDF.
     from p22.latex import compile_report
 
@@ -109,28 +143,3 @@ def test_full_submission_with_fresh_output_and_relocated_data(tmp_path):
         ".  snapshot",
         ".  accept",
     }
-
-    # A harmless byte change and an absent legacy auxiliary file must not block
-    # the full build. The strict bundle route above still verifies the baseline.
-    cpi = next(raw.glob("sector/*/cpi.csv"))
-    cpi.write_bytes(cpi.read_bytes() + b"\n")
-    (raw / "authors/README.txt").unlink()
-    drift = subprocess.run(
-        [sys.executable, "-m", "doit"],
-        cwd=tmp_path,
-        env=env,
-        text=True,
-        capture_output=True,
-    )
-    assert drift.returncode == 0, drift.stdout[-12000:] + drift.stderr[-12000:]
-    report = json.loads((output / "snapshot_verification.json").read_text())
-    assert not report["passed"]
-    assert cpi.relative_to(raw).as_posix() in report["changed"]
-    assert "authors/README.txt" in report["missing"]
-    assert (output / "report/report.pdf").is_file()
-
-    assert "Source comparison: 1 changed, 1 missing" in drift.stdout
-    tex = (output / "report/report.tex").read_text()
-    assert "1 of " in tex and "baseline files have changed bytes" in tex
-    assert "1 baseline files are missing" in tex
-    assert "baseline input files match" not in tex

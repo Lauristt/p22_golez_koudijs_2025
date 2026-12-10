@@ -283,3 +283,6 @@ src/z_scratch_pipeline_template.ipynb
 
 # Private licensed release bundles (never publish).
 *.snapshot.zip
+
+# Private raw inputs restored using the documented snapshot workflow.
+/release_data/
