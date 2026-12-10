@@ -66,6 +66,13 @@ def run(stage, group=None):
 
 
 def stage(name, deps, targets, task_dep=(), group=None):
+    """Build a doit task that runs one p22.run stage.
+
+    Every stage depends on the shared COMMON files (settings, replication config,
+    lockfile and this dodo.py) plus its own ``deps``. Because files are compared by
+    MD5, editing any shared file, for example END_DATE in src/settings.py, marks
+    every stage built here out of date, so the next doit run reruns them.
+    """
     return {
         "actions": [(run, [name, group])],
         "file_dep": list(map(str, [*COMMON, "src/p22/run.py", *deps])),
@@ -76,6 +83,7 @@ def stage(name, deps, targets, task_dep=(), group=None):
 
 
 def table_targets(numbers):
+    """List the CSV, HTML and LaTeX output paths for the given table numbers."""
     return [
         OUT / f"tables/table_{n}.{ext}"
         for n in numbers
@@ -84,6 +92,7 @@ def table_targets(numbers):
 
 
 def figure_targets(names):
+    """List the PNG and SVG output paths for the given figure names."""
     return [OUT / f"figures/{name}.{ext}" for name in names for ext in ["png", "svg"]]
 
 
@@ -98,6 +107,11 @@ def task_fetch():
 
 
 def cleaned(group):
+    """Return the tidy Parquet files that the ingest stage writes for a source group.
+
+    The history group writes one file per source workbook; the summary group writes
+    author_summary.parquet; every other group writes a single <group>.parquet.
+    """
     if group == "history":
         return [CLEAN / (Path(n).stem + ".parquet") for n in GROUP_FILES[group]]
     return [
@@ -370,6 +384,7 @@ def accept():
 
 
 def task_accept():
+    """Fail unless the rebuilt baseline passes data checks and matches the tables."""
     return {"actions": [accept], "task_dep": ["replicate"]}
 
 
@@ -379,6 +394,12 @@ def task_checks():
 
 
 def build_site():
+    """Build the ChartBook site, then copy the report, tracker and checks into docs/.
+
+    ChartBook's forced rebuild clears docs/, so the review pages, Sector ER Tracker
+    files, report PDF, data-quality outputs and update tables are copied in after
+    it, and the release manifest is written last.
+    """
     executable = Path(sys.executable).parent / (
         "chartbook.exe" if sys.platform == "win32" else "chartbook"
     )
@@ -481,6 +502,7 @@ def task_site():
 
 # Licensed-data stages in the full submission; skipped by the public CI profile.
 def task_sector_fetch():
+    """Cache CRSP/Compustat/link data from WRDS, French SIC map and FRED CPI."""
     from p22.sector.data import fetch, targets
 
     return {
@@ -490,9 +512,7 @@ def task_sector_fetch():
             "src/p22/sector/data.py",
             "src/p22/common.py",
             "dodo.py",
-            "src/p22/sector/data.py",
             "config/sector.json",
-            "src/settings.py",
         ],
         "targets": list(map(str, targets())),
         "verbosity": 2,
@@ -592,6 +612,7 @@ def task_sector_construct():
 
 
 def task_sector_estimate():
+    """Estimate ER/EDG per industry and payout group, full sample and rolling."""
     from p22.sector.data import RESULTS
     from p22.sector.estimate import build
 
@@ -613,6 +634,7 @@ def task_sector_estimate():
 
 
 def task_sector():
+    """Render the Sector ER Tracker dashboard from estimates and forecast results."""
     from p22.sector.data import RESULTS, cache_dir
     from p22.sector.report import build
 
@@ -673,6 +695,7 @@ def task_sector():
 
 
 def task_sector_site():
+    """Copy the Sector ER Tracker files into docs/sector after the ChartBook build."""
     from p22.sector.report import site
 
     # Always recopy after ChartBook's clean rebuild. Never scheduled in CI/Pages.

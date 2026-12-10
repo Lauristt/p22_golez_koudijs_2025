@@ -7,6 +7,12 @@ from .data import RESULTS, config
 
 
 def pairs(annual):
+    """Line up each year's log dividend-to-price ratio with next year's outcomes.
+
+    Returns one row per consecutive-year pair in the same segment: predictor ``x``
+    (dp at t), next-year return ``r``, real distribution growth ``g`` and
+    ``next_dp``. Gaps, segment changes and non-positive distributions are dropped.
+    """
     a = annual.sort_values("year").copy()
     following = a.shift(-1)
     good = (following.year == a.year + 1) & (following.segment == a.segment)
@@ -79,6 +85,13 @@ def stationary_indices(years, draws, mean_block, rng):
 
 
 def fit(frame, cfg, indices=None):
+    """Estimate ER and EDG for one sample, with bootstrap intervals and flags.
+
+    Too few pairs returns only an ``insufficient_observations`` flag. Otherwise the
+    row carries the three predictive slopes, rho, the ER/EDG denominator, 95%
+    stationary-bootstrap intervals, and flags for a near-zero denominator, a failed
+    terminal condition or an unstable bootstrap. Shares are never clipped to [0, 1].
+    """
     n = len(frame)
     if n < cfg["minimum_regression_pairs"]:
         return {"n_obs": n, "quality_flags": "insufficient_observations"}
@@ -132,6 +145,12 @@ def fit(frame, cfg, indices=None):
 
 
 def build():
+    """Write estimates.csv for every portfolio and window, and comparison.csv.
+
+    The comparison measures the Low-minus-High payout ER gap for the
+    industry-neutral (ID 0) and market-wide (ID -1) groups, using a common set of
+    years and identical bootstrap draws for all four portfolios.
+    """
     cfg = config()
     annual = pd.read_csv(RESULTS / "annual.csv")
     rows = []
