@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-RAW = ROOT / "_data/authors/original"
+from p22.common import DATA, RAW
 
 
 @pytest.mark.skipif(
@@ -29,10 +29,10 @@ def test_dependency_graph_and_published_baseline(tmp_path):
     shutil.copytree(RAW, tmp_path / "_data/authors/original")
     # Update inputs: pinned Goyal file and the WRDS cache (pulled once locally).
     for cached in ["goyal", "wrds"]:
-        if (ROOT / "_data" / cached).exists():
-            shutil.copytree(ROOT / "_data" / cached, tmp_path / "_data" / cached)
+        if (DATA / cached).exists():
+            shutil.copytree(DATA / cached, tmp_path / "_data" / cached)
     shutil.copy2(
-        ROOT / "_data/authors/mendeley_v1.zip",
+        DATA / "authors/mendeley_v1.zip",
         tmp_path / "_data/authors/mendeley_v1.zip",
     )
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)

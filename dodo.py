@@ -412,7 +412,13 @@ def task_site():
     """Build the separate ChartBook documentation site."""
     return {
         "actions": [build_site],
-        "uptodate": [config_changed(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip())],
+        "uptodate": [
+            config_changed(
+                subprocess.check_output(
+                    ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+                ).strip()
+            )
+        ],
         "file_dep": [
             "dodo.py",
             "README.md",
@@ -500,20 +506,56 @@ def task_sector_cash():
 
 
 def task_sector_clean():
-    """Clean restricted stock/accounting/event data without estimating portfolios."""
+    """Normalize restricted inputs into typed source tables only."""
     from p22.sector.clean import build
-    from p22.sector.data import targets, RESULTS
+    from p22.sector.data import targets
     from p22.sector.cash_data import targets as cash_targets
 
     return local_task(
         build,
         ["src/p22/sector/clean.py", "config/sector.json", *targets(), *cash_targets()],
         [
+            CLEAN / "sector_inputs" / name
+            for name in [
+                "stocks.parquet",
+                "accounts.parquet",
+                "cash_events.parquet",
+                "links.parquet",
+                "metadata.json",
+            ]
+        ],
+        ["sector_cash", "snapshot"],
+    )
+
+
+def task_sector_features():
+    """Apply research timing, payout windows and historical universe screens."""
+    from p22.sector.features import build
+    from p22.sector.data import RESULTS, cache_dir
+
+    return local_task(
+        build,
+        [
+            "src/p22/sector/features.py",
+            "src/p22/sector/clean.py",
+            cache_dir() / "industry.txt",
+            *[
+                CLEAN / "sector_inputs" / name
+                for name in [
+                    "stocks.parquet",
+                    "accounts.parquet",
+                    "cash_events.parquet",
+                    "links.parquet",
+                    "metadata.json",
+                ]
+            ],
+        ],
+        [
             CLEAN / "sector_stock_months.parquet",
             RESULTS / "cleaning.json",
             RESULTS / "filter_counts.csv",
         ],
-        ["sector_cash", "snapshot"],
+        ["sector_clean"],
     )
 
 
@@ -527,6 +569,7 @@ def task_sector_construct():
         [
             "src/p22/sector/annual_portfolios.py",
             "src/p22/sector/construct.py",
+            "src/p22/sector/features.py",
             CLEAN / "sector_stock_months.parquet",
             cache_dir() / "accounting.parquet",
             cache_dir() / "cpi.csv",
@@ -541,7 +584,7 @@ def task_sector_construct():
                 "formations.csv",
             ]
         ],
-        ["sector_clean"],
+        ["sector_features"],
     )
 
 
@@ -829,6 +872,7 @@ def task_final_report():
 
     dependencies = [
         "src/p22/submission.py",
+        "src/p22/latex.py",
         OUT.parent / "snapshot_verification.json",
         *table_targets(TABLES),
         *VALIDATION,

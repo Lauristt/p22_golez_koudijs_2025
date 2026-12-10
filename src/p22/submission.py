@@ -458,7 +458,7 @@ def table_caption(number, folder):
 
 
 def report():
-    """Write one self-contained generated TeX document and compile its PDF twice."""
+    """Write one self-contained generated TeX document and compile its PDF to convergence."""
     REPORT.mkdir(parents=True, exist_ok=True)
     validation = json.loads((OUT / "validation/summary.json").read_text())
     update = json.loads((OUT / "update/summary.json").read_text())
@@ -792,22 +792,9 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
     validate_report_coverage(manifest)
     (REPORT / "report.tex").write_text("\n".join(parts))
     write_json(REPORT / "artifact_manifest.json", manifest)
-    executable = shutil.which("pdflatex")
-    if executable is None:
-        raise RuntimeError(
-            "Install a TeX distribution providing pdflatex; see README. The generated report.tex is ready."
-        )
-    env = dict(os.environ, SOURCE_DATE_EPOCH="1795046400", TZ="UTC")
-    for _ in range(2):
-        run = subprocess.run(
-            [executable, "-interaction=nonstopmode", "-halt-on-error", "report.tex"],
-            cwd=REPORT,
-            env=env,
-            capture_output=True,
-            text=True,
-        )
-        if run.returncode:
-            raise RuntimeError("LaTeX report failed: " + run.stdout[-3500:])
+    from .latex import compile_report
+
+    compile_report(REPORT)
 
 
 def notebook():

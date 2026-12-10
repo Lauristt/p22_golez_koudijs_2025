@@ -8,7 +8,7 @@ The intended user is an equity researcher comparing payout-related valuation dec
 
 WRDS CRSP monthly CIZ data run through September 2026; complete annual outcomes end in 2025. Compustat, time-valid CCM links, historical SIC, French 12 industries and FRED CPI complete the inputs. The fixed extraction vintage and analysis settings are committed in `config/sector.json`. Credentials and storage roots are machine configuration only.
 
-`sector/clean.py` performs cleaning separately from portfolio construction and estimation. Actual USD cash dividends are adjusted with ex-date and prior-month cumulative share factors. Missing factors invalidate the affected cash observation. Total-minus-ex-distribution returns provide an independent diagnostic, not the primary dividend measure.
+`sector/clean.py` normalizes source tables; `sector/features.py` prepares cash yields, payout signals and eligibility before portfolio construction and estimation. Actual USD cash dividends are adjusted with ex-date and prior-month cumulative share factors. Missing factors invalidate the affected cash observation. Total-minus-ex-distribution returns provide an independent diagnostic, not the primary dividend measure.
 
 January portfolios use lagged capitalization and accounting for the prior calendar year. Payout is ten consecutive fiscal years of dividends divided by net income. Positive dividends in ten prior calendar years and ten available fiscal observations are required. Annual memberships remain fixed; weights drift with ex-distribution returns. Delisting proceeds are reinvested in surviving holdings. Industry-neutral sides have identical monthly one-twelfth industry weights. Accounting is counted once per issuer. This is a retrospective construction: historical accounting revisions and the absence of release-date gating prevent a point-in-time claim.
 
@@ -31,3 +31,7 @@ The dashboard adds expanding-window forecasts using the same annual industry/pay
 `sector/forecast_cumulative.py` adds the time dimension: for each classification and nested comparison, yearly benchmark-minus-model squared-error sums on the same common years as the scores, their cumulative sum and the running OOS R². It refits nothing, and the build stops if a final running R² differs from the reported value by more than 1e-10. Pooled years with more observed sleeves carry more weight, and the curves carry no confidence band.
 
 `sector/forecast_combination.py` adds mean and discounted-MSPE (Stock–Watson) combinations of the two regression forecasts. DMSPE weights are computed per classification from losses summed across its portfolios, discount 0.9, equal until five past target years are scored, and never use the target year or later. Only two nested components are combined, so diversification is limited; the comparison is about stability, not a new predictor.
+
+### Cleaning and research features
+
+`sector_clean` writes typed stock, fiscal-accounting, cash-event and link tables under the configured data directory. `sector_features` separately applies rolling payout windows, accounting timing, historical payer screens and issuer-industry choices. `sector_construct` then forms portfolios, and estimation remains in its own tasks. This separation preserves the existing retrospective timing and portfolio definitions.
