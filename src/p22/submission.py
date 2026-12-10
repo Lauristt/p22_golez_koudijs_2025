@@ -14,6 +14,7 @@ from .sector.forecast import DIRECTORY as FORECAST
 from .sector.forecast_robustness import DIRECTORY as ROBUST
 from .sector.forecast_cumulative import DIRECTORY as CUMULATIVE
 from .sector.forecast_cumulative import featured as cumulative_featured
+from .sector.forecast_combination import DIRECTORY as COMBINATION
 
 REPORT = OUT.parent / "report"
 PUBLIC = ROOT / "_output/publication"
@@ -199,6 +200,42 @@ def cumulative_table_caption():
     )
 
 
+def combination_caption():
+    """Compare combination and single-model forecasts from generated metrics."""
+    m = pd.read_csv(COMBINATION / "metrics.csv")
+    single = m[m.scope_id != -99]
+    pooled = m[m.scope_id == -99].set_index("model")
+
+    def count(model):
+        g = single[single.model == model]
+        return int((g.r2_oos > 0).sum()), len(g), int((g.lower > 0).sum()), g.r2_oos.median()
+
+    labels = {
+        "Mean combination": "mean combination",
+        "DMSPE combination": "DMSPE combination",
+        "Dividend yield": "dividend yield",
+        "Payout interaction": "payout interaction",
+    }
+    parts = []
+    for model, label in labels.items():
+        positive, n, above, median = count(model)
+        parts.append(f"{label} {positive} of {n} (median {median:.3f}, {above} with interval above zero)")
+    mean, dmspe = pooled.loc["Mean combination"], pooled.loc["DMSPE combination"]
+    w = pd.read_csv(COMBINATION / "weights.csv")
+    w = w[w.scope_id == -99]["Payout interaction"]
+    return (
+        "Combination forecasts (Rapach, Strauss and Zhou 2010) average the dividend-yield and payout-interaction forecasts, equally or with "
+        "discounted-MSPE weights that use only target years realized before each forecast origin. Positive out-of-sample R2 against the historical mean: "
+        + "; ".join(parts)
+        + f". Pooled within-industry R2 is {mean.r2_oos:.3f} [{mean.lower:.3f}, {mean.upper:.3f}] for the mean combination and "
+        f"{dmspe.r2_oos:.3f} [{dmspe.lower:.3f}, {dmspe.upper:.3f}] for DMSPE, against {pooled.loc['Dividend yield'].r2_oos:.3f} and "
+        f"{pooled.loc['Payout interaction'].r2_oos:.3f} for the single models. In the pooled model the DMSPE weight on the payout interaction stays between "
+        f"{w.min():.2f} and {w.max():.2f}"
+        + (", so the two combinations nearly coincide" if w.max() - w.min() < 0.05 and abs(w.mean() - 0.5) < 0.05 else "")
+        + ". Component scores are checked against the baseline metrics."
+    )
+
+
 # Every retained publication chart and its aggregate input has an explicit registry entry.
 EXTRA_PUBLICATION = {
     "var_sensitivity.csv": RESULTS / "var_sensitivity.csv",
@@ -229,6 +266,8 @@ EXTRA_PUBLICATION = {
     "sector_forecast_cumulative.csv": CUMULATIVE / "cumulative.csv",
     "sector_forecast_episodes.csv": CUMULATIVE / "episodes.csv",
     "sector_forecast_cumulative_sse.svg": CUMULATIVE / "figures/cumulative_sse.svg",
+    "sector_forecast_combination_metrics.csv": COMBINATION / "metrics.csv",
+    "sector_forecast_combination_weights.csv": COMBINATION / "weights.csv",
 }
 
 
@@ -307,6 +346,10 @@ def tables():
             (
                 CUMULATIVE / "episodes.csv",
                 cumulative_table_caption(),
+            ),
+            (
+                COMBINATION / "metrics.csv",
+                combination_caption(),
             ),
             (
                 FORECAST / "validation.csv",
@@ -441,6 +484,8 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
         )
         + "\n\n"
         + tex_escape("Timing. " + cumulative_caption())
+        + "\n\n"
+        + tex_escape("Combination. " + combination_caption())
         + "\n\n\\subsection{Agreed extension: Sector ER Tracker}\nThe tracker compares payout groups within industries, equal industry weights across sides, and market-wide sorts on common years. Annual stock formation uses established dividend payers and lagged accounting. The exercise uses revised accounts and is retrospective, not point-in-time.\n"
     )
     for _, r in comparison.iterrows():
@@ -540,6 +585,23 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                     "median",
                     "pooled",
                     "pooled_detail",
+                ]
+            ]
+        if path == COMBINATION / "metrics.csv":
+            f = f[
+                (f.scope_id == -99)
+                | ((f.scope == "Paper-aligned market") & (f.portfolio == "All"))
+                | (f.scope == "Market-wide")
+            ][
+                [
+                    "scope",
+                    "portfolio",
+                    "model",
+                    "first_target",
+                    "last_target",
+                    "r2_oos",
+                    "lower",
+                    "upper",
                 ]
             ]
         if path == CUMULATIVE / "episodes.csv":
