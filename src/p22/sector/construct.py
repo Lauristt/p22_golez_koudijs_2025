@@ -2,6 +2,11 @@
 
 The first release uses CIZ effective terminal distributions. They satisfy the
 constructed monthly return identity but are NOT literal cash dividends.
+
+The current sector_construct task runs annual_portfolios.build, which forms
+cash-dividend portfolios and reuses annualize() from this module. The monthly
+effective-distribution builders here (portfolio_month, construct, build) are kept
+for that first release and its unit tests; doit does not call build().
 """
 
 import numpy as np
@@ -14,6 +19,12 @@ from .features import accounting_features, attach_accounting
 
 
 def portfolio_month(group, minimum_coverage):
+    """Value-weight one industry-month by lagged market cap and flag weak months.
+
+    Months with low cap coverage, invalid returns or a negative effective
+    distribution (total return below price return) are flagged and set to NaN
+    rather than clipped.
+    """
     cap = group.mthprevcap
     valid = (
         np.isfinite(group.mthret)
@@ -49,6 +60,7 @@ def portfolio_month(group, minimum_coverage):
 
 
 def construct(stocks, accounts, links, text, cfg):
+    """Build first-release monthly industry portfolios from CRSP and Compustat."""
     s = stocks.copy()
     s["date"] = pd.to_datetime(s.mthcaldt) + pd.offsets.MonthEnd(0)
     for c in ["mthret", "mthretx", "mthprevcap", "mthcap", "mthprc", "mthprevprc"]:
@@ -318,6 +330,10 @@ def annualize(monthly, cpi, cfg):
 
 
 def build():
+    """Write the first-release monthly and annual outputs plus a cash-yield check.
+
+    Not scheduled by dodo.py; see annual_portfolios.build for the current builder.
+    """
     cfg = config()
     base = cache_dir()
     RESULTS.mkdir(parents=True, exist_ok=True)
