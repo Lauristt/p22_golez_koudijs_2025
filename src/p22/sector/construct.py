@@ -8,8 +8,8 @@ import numpy as np
 import pandas as pd
 
 from ..common import write_json
-from .data import cache_dir, config, RESULTS
 from .clean import industry_map
+from .data import RESULTS, cache_dir, config
 from .features import accounting_features, attach_accounting
 
 

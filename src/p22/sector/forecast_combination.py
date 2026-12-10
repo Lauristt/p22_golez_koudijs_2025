@@ -28,9 +28,11 @@ import pandas as pd
 
 from ..common import ROOT, sha256, write_json
 from .data import RESULTS
-from .forecast import DIRECTORY as FORECAST
-from .forecast import bootstrap_indices
-from .forecast import load_config as forecast_config
+from .forecast import (
+    DIRECTORY as FORECAST,
+    bootstrap_indices,
+    load_config as forecast_config,
+)
 
 CONFIG = ROOT / "config/sector_forecast_combination.json"
 DIRECTORY = RESULTS / "forecast_combination"

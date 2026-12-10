@@ -1,11 +1,13 @@
 """Prepare payout signals, historical eligibility and issuer assignments from tidy data."""
 
 import json
+
 import numpy as np
 import pandas as pd
+
 from ..common import CLEAN, ROOT, write_json
-from .data import cache_dir, config, RESULTS
 from .clean import industry_map, tidy_accounts
+from .data import RESULTS, cache_dir, config
 
 
 def accounting_features(frame, cfg):

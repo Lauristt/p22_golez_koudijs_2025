@@ -2,6 +2,7 @@
 
 import pandas as pd
 import pytest
+
 from p22.sector.comparison_view import comparisons, render
 
 

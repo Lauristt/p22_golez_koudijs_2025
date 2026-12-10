@@ -4,15 +4,16 @@ import numpy as np
 import pandas as pd
 import pytest
 import statsmodels.api as sm
-from p22.sector.data import config
+
 from p22.sector.construct import (
     accounting_features,
-    attach_accounting,
     annualize,
-    portfolio_month,
+    attach_accounting,
     industry_map,
+    portfolio_month,
 )
-from p22.sector.estimate import pairs, coefficients, block_indices, fit
+from p22.sector.data import config
+from p22.sector.estimate import block_indices, coefficients, fit, pairs
 
 
 def test_ten_year_accounting_is_ratio_of_sums_and_requires_consecutive_years():

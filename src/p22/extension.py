@@ -1,6 +1,7 @@
 """Expanding-window PayoutForecast audit; all dates refer to target years."""
 
 import json
+
 import numpy as np
 import pandas as pd
 

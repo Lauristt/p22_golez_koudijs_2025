@@ -1,8 +1,10 @@
 """Comparable industry reference means and accessible magnitude labels for ER tables."""
 
 from html import escape
+
 import numpy as np
 import pandas as pd
+
 from .estimate import pairs
 
 CSS = """<style>

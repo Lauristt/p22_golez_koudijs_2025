@@ -1,10 +1,12 @@
 """Validate observed data identities and independent cash fields; render the evidence."""
 
 import json
+
 import numpy as np
 import pandas as pd
+
 from .common import CLEAN, OUT, ROOT, write_json
-from .figures import theme, save
+from .figures import save, theme
 from .sector.data import RESULTS
 
 QUALITY = OUT.parent / "quality"

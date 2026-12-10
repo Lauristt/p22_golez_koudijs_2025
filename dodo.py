@@ -5,29 +5,30 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
 from doit.tools import config_changed
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 from p22.common import CLEAN, OUT, RAW
+from p22.extension import ARTIFACTS, DIRECTORY
 from p22.ingest import GROUP_FILES
 from p22.pull_wrds import targets as wrds_targets
-from p22.extension import ARTIFACTS, DIRECTORY
 from p22.sector.forecast import (
     ARTIFACTS as FORECAST_ARTIFACTS,
     DIRECTORY as FORECAST,
 )
-from p22.sector.forecast_robustness import (
-    ARTIFACTS as ROBUST_ARTIFACTS,
-    DIRECTORY as ROBUST,
+from p22.sector.forecast_combination import (
+    ARTIFACTS as COMBINATION_ARTIFACTS,
+    DIRECTORY as COMBINATION,
 )
 from p22.sector.forecast_cumulative import (
     ARTIFACTS as CUMULATIVE_ARTIFACTS,
     DIRECTORY as CUMULATIVE,
 )
-from p22.sector.forecast_combination import (
-    ARTIFACTS as COMBINATION_ARTIFACTS,
-    DIRECTORY as COMBINATION,
+from p22.sector.forecast_robustness import (
+    ARTIFACTS as ROBUST_ARTIFACTS,
+    DIRECTORY as ROBUST,
 )
 
 DOIT_CONFIG = {
@@ -386,10 +387,11 @@ def build_site():
     from p22.review_site import build
 
     build()
+    import shutil
+
+    from p22.data_quality import QUALITY
     from p22.sector.report import site as sector_site
     from p22.submission import REPORT
-    from p22.data_quality import QUALITY
-    import shutil
 
     sector_site()
     destination = ROOT / "docs/report"
@@ -508,9 +510,9 @@ def task_sector_cash():
 
 def task_sector_clean():
     """Normalize restricted inputs into typed source tables only."""
+    from p22.sector.cash_data import targets as cash_targets
     from p22.sector.clean import build
     from p22.sector.data import targets
-    from p22.sector.cash_data import targets as cash_targets
 
     return local_task(
         build,
@@ -531,8 +533,8 @@ def task_sector_clean():
 
 def task_sector_features():
     """Apply research timing, payout windows and historical universe screens."""
-    from p22.sector.features import build
     from p22.sector.data import RESULTS, cache_dir
+    from p22.sector.features import build
 
     return local_task(
         build,
@@ -590,8 +592,8 @@ def task_sector_construct():
 
 
 def task_sector_estimate():
-    from p22.sector.estimate import build
     from p22.sector.data import RESULTS
+    from p22.sector.estimate import build
 
     return {
         "actions": [build],
@@ -611,8 +613,8 @@ def task_sector_estimate():
 
 
 def task_sector():
-    from p22.sector.report import build
     from p22.sector.data import RESULTS, cache_dir
+    from p22.sector.report import build
 
     return {
         "actions": [build],
@@ -701,8 +703,8 @@ def local_task(action, dependencies, targets, task_dep=()):
 
 def task_sector_forecast():
     """Supplementary out-of-sample forecasts using the tracker portfolios."""
-    from p22.sector.forecast import build
     from p22.sector.data import RESULTS
+    from p22.sector.forecast import build
 
     return local_task(
         build,
@@ -780,8 +782,8 @@ def task_sector_forecast_combination():
 
 def task_sector_robustness():
     """Add the two-state VAR forecasting-specification sensitivity."""
-    from p22.sector.robustness import build
     from p22.sector.data import RESULTS
+    from p22.sector.robustness import build
 
     return local_task(
         build,
@@ -830,7 +832,7 @@ def task_cross_update():
 
 def task_data_quality():
     """Enforce registered data gates and generate an explanatory table and figure."""
-    from p22.data_quality import build, QUALITY
+    from p22.data_quality import QUALITY, build
     from p22.sector.data import RESULTS
 
     return local_task(
@@ -867,9 +869,9 @@ def task_data_quality():
 
 def task_final_report():
     """Generate and compile the single LaTeX submission document."""
-    from p22.submission import report, REPORT
-    from p22.sector.data import RESULTS
     from p22.data_quality import QUALITY
+    from p22.sector.data import RESULTS
+    from p22.submission import REPORT, report
 
     dependencies = [
         "src/p22/submission.py",
@@ -934,9 +936,9 @@ def task_final_report():
 
 def task_tour():
     """Execute the data and analysis tour notebook from cleaned pipeline artifacts."""
-    from p22.submission import notebook, PUBLIC
-    from p22.sector.data import RESULTS
     from p22.data_quality import QUALITY
+    from p22.sector.data import RESULTS
+    from p22.submission import PUBLIC, notebook
 
     return local_task(
         notebook,
@@ -955,9 +957,9 @@ def task_tour():
 
 def task_publication():
     """Stage only aggregate derived outputs for registered ChartBook assets."""
-    from p22.submission import stage_publication, PUBLIC, REPORT, EXTRA_PUBLICATION
-    from p22.sector.data import RESULTS
     from p22.data_quality import QUALITY
+    from p22.sector.data import RESULTS
+    from p22.submission import EXTRA_PUBLICATION, PUBLIC, REPORT, stage_publication
 
     deps = [
         REPORT / "report.pdf",
@@ -1019,7 +1021,7 @@ def task_publish():
 
 def task_snapshot():
     """Report source differences without blocking analysis of newly fetched data."""
-    from p22.snapshot import compare, LOCK
+    from p22.snapshot import LOCK, compare
 
     return {
         "verbosity": 2,

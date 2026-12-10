@@ -1,7 +1,9 @@
 """Fetch split-adjustment factors for actual cash events; restricted caches stay local."""
 
 from contextlib import closing
+
 import pandas as pd
+
 from .data import cache_dir, config, connection, read_cache
 
 

@@ -1,7 +1,7 @@
 """Validate rendered research navigation after custom site outputs have been copied."""
 
-from html.parser import HTMLParser
 import posixpath
+from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit
 
 COMMON_LINKS = {

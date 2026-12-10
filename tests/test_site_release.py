@@ -2,11 +2,13 @@
 
 import hashlib
 import json
+
 import pandas as pd
 import pytest
-from p22.site_release import REQUIRED, verify
+
 from p22.navigation import NAVIGATION
 from p22.sector.robustness_review import robustness_section
+from p22.site_release import REQUIRED, verify
 
 
 def release():

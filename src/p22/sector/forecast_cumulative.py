@@ -23,8 +23,7 @@ import pandas as pd
 
 from ..common import ROOT, sha256, write_json
 from .data import RESULTS
-from .forecast import DIRECTORY as FORECAST
-from .forecast import POOLED
+from .forecast import DIRECTORY as FORECAST, POOLED
 
 DIRECTORY = RESULTS / "forecast_cumulative"
 PAIRS = [

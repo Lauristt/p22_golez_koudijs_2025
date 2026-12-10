@@ -1,14 +1,15 @@
 """Forecast timing, independent OLS, paired uncertainty and portable outputs."""
 
+import json
 from html.parser import HTMLParser
 from pathlib import Path
-import json
+
 import numpy as np
 import pandas as pd
 import pytest
 import statsmodels.api as sm
 
-from p22.extension import forecast, evaluate, load_config, MODELS
+from p22.extension import MODELS, evaluate, forecast, load_config
 
 
 def sample():
