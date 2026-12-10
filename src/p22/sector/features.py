@@ -11,6 +11,14 @@ from .data import RESULTS, cache_dir, config
 
 
 def accounting_features(frame, cfg):
+    """Compute each issuer's trailing payout ratio and when it became public.
+
+    The payout ratio is the sum of common dividends over the sum of net income
+    across ``payout_window_years`` consecutive fiscal years. It is only defined
+    when the window has no gaps, summed income is positive and summed dividends are
+    non-negative. ``available_date`` is the latest of the fiscal year end plus the
+    configured reporting lag and the Compustat publication dates.
+    """
     f, duplicate_count = tidy_accounts(frame, cfg)
     h = cfg["payout_window_years"]
     group = f.groupby("gvkey", sort=False)

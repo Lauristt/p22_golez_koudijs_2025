@@ -10,6 +10,12 @@ from .data import cache_dir, config
 
 
 def industry_map(text):
+    """Parse Ken French's Siccodes12 text into a SIC-to-industry lookup.
+
+    Returns an array indexed by four-digit SIC code holding the Fama-French 12
+    industry number, plus a number-to-label dict. Codes outside every listed range
+    fall into industry 12, "Other".
+    """
     lookup = np.full(10000, 12, dtype=int)
     labels = {12: "Other"}
     current = None
