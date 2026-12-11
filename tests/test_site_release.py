@@ -21,6 +21,7 @@ def release():
         f'<section id="{name}"></section>'.encode()
         for name in [
             "comparison",
+            "er-uncertainty",
             "industry",
             "forecast-evaluation",
             "forecast-robustness",

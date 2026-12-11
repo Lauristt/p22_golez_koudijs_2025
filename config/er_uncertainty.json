@@ -1,0 +1,15 @@
+{
+  "diagnostic_seed": 2026,
+  "diagnostic_draws": 500,
+  "bootstrap_block_years": 5,
+  "denominator_warning": 0.05,
+  "confidence_level": 0.95,
+  "simulation_seed": 20261211,
+  "monte_carlo_trials": 500,
+  "simulation_bootstrap_draws": 499,
+  "persistence_grid": [0.8, 0.9, 0.95],
+  "true_er_differences": [0.0, 0.1, 0.3],
+  "average_true_er": 0.5,
+  "long_sample_pairs": 60,
+  "protocol": "Exploratory conditional diagnostics and Monte Carlo design, specified after inspecting the original wide intervals. All finite unstable bootstrap estimates are retained. Simulation results are not empirical effects."
+}

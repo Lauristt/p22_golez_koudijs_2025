@@ -147,3 +147,5 @@ Alternatively dispatch **Check public Pages publication** with that full commit 
 ### Cleaning and research features
 
 `sector_clean` writes typed stock, fiscal-accounting, cash-event and link tables under the configured data directory. `sector_features` separately applies rolling payout windows, accounting timing, historical payer screens and issuer-industry choices. `sector_construct` then forms portfolios, and estimation remains in its own tasks. This separation preserves the existing retrospective timing and portfolio definitions.
+
+The [ER uncertainty and conditional power analysis](docs_src/er_uncertainty.md) diagnoses the existing paired intervals and evaluates their finite-sample size, power and coverage. It can run from the public aggregate annual CSV without WRDS credentials using `uv run python -m p22.sector.er_uncertainty --annual /path/to/annual.csv`.

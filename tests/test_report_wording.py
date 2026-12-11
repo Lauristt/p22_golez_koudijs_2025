@@ -106,6 +106,8 @@ def test_report_coverage_rejects_website_only_statistical_tables():
     names = [
         "sector/display_comparisons.csv",
         "sector/comparison.csv",
+        "sector/er_uncertainty/diagnostics.csv",
+        "sector/er_uncertainty/simulation_metrics.csv",
         "sector/estimates.csv",
         "sector/payout_slope.csv",
         "sector/forecast/metrics.csv",
