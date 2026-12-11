@@ -1,0 +1,9 @@
+{
+  "modes": ["prior_calendar_year", "reporting_availability"],
+  "reference_mode": "prior_calendar_year",
+  "comparison_mode": "reporting_availability",
+  "protocol": "Exploratory reporting-availability sensitivity with revised accounting histories",
+  "common_forecast_sample": "Intersect industry, portfolio, origin and target keys before fitting; match complete evaluation ledgers afterward",
+  "paired_bootstrap": "Use identical stationary calendar-year draws across timing modes",
+  "interpretation": "Membership and realized returns change with timing. Forecast comparisons measure construction sensitivity, not superiority on identical return targets."
+}

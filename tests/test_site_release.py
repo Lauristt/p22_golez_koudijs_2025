@@ -8,7 +8,7 @@ import pytest
 
 from p22.navigation import NAVIGATION
 from p22.sector.robustness_review import robustness_section
-from p22.site_release import REQUIRED, verify
+from p22.site_release import REQUIRED, TIMING_FILES, verify
 
 
 def release():
@@ -54,6 +54,42 @@ def test_publication_verifies_source_and_detects_stale_bytes():
         verify(files.__getitem__, "different")
     files["sector/forecast/metrics.csv"] += b"3,4\n"
     with pytest.raises(ValueError, match="hash"):
+        verify(files.__getitem__)
+
+
+def timing_release():
+    """Add the optional experiment, including a legitimately empty forecast ledger."""
+    files = release()
+    for name in TIMING_FILES:
+        files[name] = (
+            b"status\nno_estimable_forecasts\n" if name.endswith(".csv") else b"{}"
+        )
+    files["sector/accounting_timing/forecast_ledger.csv"] = (
+        b"model,target_year,forecast\n"
+    )
+    manifest = json.loads(files["site_release.json"])
+    manifest["optional_artifacts"] = list(TIMING_FILES)
+    manifest["artifacts"].update(
+        {name: hashlib.sha256(files[name]).hexdigest() for name in TIMING_FILES}
+    )
+    files["site_release.json"] = json.dumps(manifest).encode()
+    return files
+
+
+def test_optional_timing_release_verifies_every_hash_and_allows_header_only_ledger():
+    files = timing_release()
+    assert set(verify(files.__getitem__)["optional_artifacts"]) == set(TIMING_FILES)
+    files["sector/accounting_timing/er_timing_change.csv"] += b"changed_result\n"
+    with pytest.raises(ValueError, match="hash"):
+        verify(files.__getitem__)
+
+
+def test_optional_timing_release_rejects_partial_artifact_declaration():
+    files = timing_release()
+    manifest = json.loads(files["site_release.json"])
+    manifest["optional_artifacts"].remove("sector/accounting_timing/forecast_audit.csv")
+    files["site_release.json"] = json.dumps(manifest).encode()
+    with pytest.raises(ValueError, match="complete artifact set"):
         verify(files.__getitem__)
 
 
