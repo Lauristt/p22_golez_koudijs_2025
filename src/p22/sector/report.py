@@ -136,6 +136,9 @@ Wide intervals and instability flags argue against ranking industries.</p>
     )
     body += robustness_section(table)
     body += dynamics_section(table)
+    from .accounting_timing import section as timing_section
+
+    body += timing_section(table)
     reference.to_csv(RESULTS / "industry_reference.csv", index=False)
     body += '<h2 id="industry-reference">Industry code reference</h2><p>These are the Fama–French 12 industries, defined using SIC codes. The labels below come from the <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/det_12_ind_port.html">Kenneth French Data Library industry definitions</a>. They are not GICS sectors. Our portfolio formation rules are described below; we use the industry classification, not the French portfolio return series.</p>'
     body += table(reference)
@@ -211,6 +214,19 @@ def site():
     """Copy the dashboard, figures and aggregate result files into docs/sector."""
     destination = ROOT / "docs/sector"
     destination.mkdir(parents=True, exist_ok=True)
+    from .accounting_timing import (
+        ARTIFACTS as timing_artifacts,
+        DIRECTORY as timing_directory,
+    )
+
+    if (timing_directory / "manifest.json").exists():
+        for name in timing_artifacts:
+            target = destination / "accounting_timing" / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(timing_directory / name, target)
+    elif (destination / "accounting_timing").exists():
+        # A pending dashboard must not expose stale optional results from an old build.
+        shutil.rmtree(destination / "accounting_timing")
     shutil.copytree(RESULTS / "figures", destination / "figures", dirs_exist_ok=True)
     shutil.copy2(
         RESULTS / "display_comparisons.csv", destination / "display_comparisons.csv"

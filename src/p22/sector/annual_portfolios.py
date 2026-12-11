@@ -1,5 +1,7 @@
 """Annual formation, dividend-payer screens and cash-distributing portfolio units."""
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -112,11 +114,26 @@ def hold_year(formation, monthly, minimum_coverage):
     return records
 
 
-def build():
+def build(
+    *, cfg=None, stock_path=None, accounting_path=None, cpi_path=None, results=None
+):
     """Construct annual portfolios, common-industry comparisons and complete-year inputs."""
-    cfg = config()
-    s = pd.read_parquet(CLEAN / "sector_stock_months.parquet")
-    accounting = pd.read_parquet(cache_dir() / "accounting.parquet")
+    cfg = config() if cfg is None else dict(cfg)
+    stock_path = (
+        Path(stock_path)
+        if stock_path is not None
+        else CLEAN / "sector_stock_months.parquet"
+    )
+    accounting_path = (
+        Path(accounting_path)
+        if accounting_path is not None
+        else cache_dir() / "accounting.parquet"
+    )
+    cpi_path = Path(cpi_path) if cpi_path is not None else cache_dir() / "cpi.csv"
+    results = Path(results) if results is not None else RESULTS
+    results.mkdir(parents=True, exist_ok=True)
+    s = pd.read_parquet(stock_path)
+    accounting = pd.read_parquet(accounting_path)
     accounting = accounting[~accounting.duplicated(["gvkey", "fyear"], keep=False)]
     accounting["ni"] = pd.to_numeric(accounting.ni, errors="coerce")
     records = []
@@ -206,19 +223,19 @@ def build():
                 )
 
     monthly = pd.concat([monthly, pd.DataFrame(neutral)], ignore_index=True)
-    c = pd.read_csv(cache_dir() / "cpi.csv")
+    c = pd.read_csv(cpi_path)
     cpi = pd.Series(
         pd.to_numeric(c.iloc[:, 1], errors="coerce").values,
         index=pd.to_datetime(c.iloc[:, 0]),
     )
     annual = annualize(monthly, cpi, cfg)
     annual["quality_flags"] = "cash_dividends;annual_formation;revised_accounting"
-    monthly.to_parquet(RESULTS / "monthly.parquet", index=False)
-    annual.to_csv(RESULTS / "annual.csv", index=False)
-    pd.DataFrame(formations).to_csv(RESULTS / "formations.csv", index=False)
+    monthly.to_parquet(results / "monthly.parquet", index=False)
+    annual.to_csv(results / "annual.csv", index=False)
+    pd.DataFrame(formations).to_csv(results / "formations.csv", index=False)
     import json
 
-    audit = json.loads((RESULTS / "cleaning.json").read_text())
+    audit = json.loads((results / "cleaning.json").read_text())
     audit.update(
         annual_rows=len(annual),
         annual_range=[int(annual.year.min()), int(annual.year.max())],
@@ -229,5 +246,5 @@ def build():
             ).max()
         ),
     )
-    write_json(RESULTS / "construction.json", audit)
+    write_json(results / "construction.json", audit)
     print(audit, flush=True)
