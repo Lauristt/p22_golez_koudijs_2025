@@ -11,6 +11,11 @@ from .common import OUT, ROOT, sha256, write_json
 from .data_quality import QUALITY
 from .sector.accounting_timing import DIRECTORY as TIMING, NOTICE as TIMING_NOTICE
 from .sector.data import RESULTS
+from .sector.er_uncertainty import (
+    DIRECTORY as ER_DIRECTORY,
+    empirical_caption as er_caption,
+    power_caption,
+)
 from .sector.forecast import DIRECTORY as FORECAST
 from .sector.forecast_combination import DIRECTORY as COMBINATION
 from .sector.forecast_cumulative import (
@@ -257,6 +262,11 @@ def combination_caption():
 
 # Every retained publication chart and its aggregate input has an explicit registry entry.
 EXTRA_PUBLICATION = {
+    "sector_er_diagnostics.csv": ER_DIRECTORY / "diagnostics.csv",
+    "sector_er_simulation.csv": ER_DIRECTORY / "simulation_metrics.csv",
+    "sector_er_draws.csv": ER_DIRECTORY / "bootstrap_draws.csv",
+    "sector_er_uncertainty.svg": ER_DIRECTORY / "figures/er_uncertainty.svg",
+    "sector_er_power.svg": ER_DIRECTORY / "figures/er_power.svg",
     "sector_display_comparisons.csv": RESULTS / "display_comparisons.csv",
     "var_sensitivity.csv": RESULTS / "var_sensitivity.csv",
     "sector_payout_slope.csv": RESULTS / "payout_slope.csv",
@@ -340,6 +350,8 @@ def validate_report_coverage(manifest):
             ]
         ),
         "sector/comparison.csv",
+        "sector/er_uncertainty/diagnostics.csv",
+        "sector/er_uncertainty/simulation_metrics.csv",
         "sector/estimates.csv",
         "sector/display_comparisons.csv",
         "sector/payout_slope.csv",
@@ -403,6 +415,17 @@ def tables():
             (
                 RESULTS / "payout_slope.csv",
                 payout_slope_caption(),
+            ),
+            (
+                ER_DIRECTORY / "diagnostics.csv",
+                er_caption(
+                    pd.read_csv(ER_DIRECTORY / "diagnostics.csv"),
+                    pd.read_csv(ER_DIRECTORY / "comparisons.csv"),
+                ),
+            ),
+            (
+                ER_DIRECTORY / "simulation_metrics.csv",
+                power_caption(pd.read_csv(ER_DIRECTORY / "simulation_metrics.csv")),
             ),
             (
                 RESULTS / "var_sensitivity.csv",
@@ -755,6 +778,52 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                     "denominator",
                 ]
             ]
+        if path == ER_DIRECTORY / "diagnostics.csv":
+            f = f[
+                [
+                    "comparison",
+                    "portfolio",
+                    "n_pairs",
+                    "denominator",
+                    "lower",
+                    "upper",
+                    "near_zero_fraction",
+                    "terminal_failure_fraction",
+                ]
+            ]
+            f.columns = [
+                "comparison",
+                "side",
+                "pairs",
+                "denom.",
+                "lower",
+                "upper",
+                "near zero",
+                "terminal fail",
+            ]
+        if path == ER_DIRECTORY / "simulation_metrics.csv":
+            f = f[
+                [
+                    "persistence",
+                    "true_difference",
+                    "sample_design",
+                    "rejection_rate",
+                    "rejection_mc_se",
+                    "coverage",
+                    "coverage_mc_se",
+                    "undefined_interval_fraction",
+                ]
+            ]
+            f.columns = [
+                "phi",
+                "true diff.",
+                "sample",
+                "reject",
+                "MCSE",
+                "coverage",
+                "MCSE cover",
+                "undefined",
+            ]
         if path == RESULTS / "payout_slope.csv":
             # Short headers keep the table on one landscape page; years are in the caption.
             f = pd.DataFrame(
@@ -893,6 +962,7 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                 *(OUT / "extension").glob("*.png"),
                 *(QUALITY / "figures").glob("*.png"),
                 *(RESULTS / "figures").glob("*.png"),
+                *(ER_DIRECTORY / "figures").glob("*.png"),
                 *(FORECAST / "figures").glob("*.png"),
                 *(CUMULATIVE / "figures").glob("*.png"),
             ]
@@ -911,6 +981,15 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
             caption = cumulative_caption()
         elif path.stem == "payout_slope":
             caption = payout_slope_caption()
+        elif path.stem == "er_uncertainty":
+            caption = er_caption(
+                pd.read_csv(ER_DIRECTORY / "diagnostics.csv"),
+                pd.read_csv(ER_DIRECTORY / "comparisons.csv"),
+            )
+        elif path.stem == "er_power":
+            caption = power_caption(
+                pd.read_csv(ER_DIRECTORY / "simulation_metrics.csv")
+            )
         elif "sector" in path.parts:
             row = comparison[comparison.industry_id == 0].iloc[0]
             caption = f"Industry-neutral low-minus-high ER is {row.low_minus_high_ER:.3f}, with interval [{row.lower:.3f}, {row.upper:.3f}]. {interval_interpretation(row.lower, row.upper)}"

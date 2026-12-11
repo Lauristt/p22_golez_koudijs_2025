@@ -13,6 +13,7 @@ from urllib.request import urlopen
 from .common import ROOT
 from .navigation import verify_navigation
 from .sector.accounting_timing import ARTIFACTS as TIMING_ARTIFACTS
+from .sector.er_uncertainty import ARTIFACTS as ER_ARTIFACTS
 from .sector.forecast_dynamics_review import SITE_FILES as DYNAMICS_FILES
 from .sector.forecast_robustness import ARTIFACTS
 
@@ -29,6 +30,7 @@ REQUIRED = [
     "sector/annual.csv",
     "sector/estimates.csv",
     "sector/comparison.csv",
+    *[f"sector/er_uncertainty/{name}" for name in ER_ARTIFACTS],
     "sector/forecast/metrics.csv",
     "sector/forecast/forecasts.csv",
     "sector/forecast/mechanism.csv",
@@ -63,6 +65,7 @@ def verify(read, expected_commit=None):
         if name == "sector/index.html":
             for anchor in [
                 "comparison",
+                "er-uncertainty",
                 "industry",
                 "forecast-evaluation",
                 "forecast-robustness",
