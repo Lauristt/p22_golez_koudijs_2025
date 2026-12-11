@@ -10,7 +10,6 @@ from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
 import pandas as pd
-import psycopg2
 
 from ..common import DATA, OUT, ROOT, sha256, write_json
 
@@ -50,6 +49,8 @@ def config():
 
 def connection():
     """Use libpq's password file, never copy or print the password."""
+    import psycopg2
+
     from settings import config as setting
 
     user = os.environ.get("PGUSER") or setting("WRDS_USERNAME", default="", cast=str)

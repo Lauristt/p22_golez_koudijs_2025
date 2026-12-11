@@ -37,6 +37,66 @@ sources = ["Mendeley version 1: https://doi.org/10.17632/fp6fryn7h3.1", "Goyal D
 providers = ["Golez and Koudijs", "WRDS", "Kenneth French", "FRED"]
 provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html", "https://fred.stlouisfed.org/series/CPIAUCSL"]
 
+[dataframes.strip_method_estimates]
+name = "Strip method comparison: estimates"
+path = "_output/publication/strip_method_estimates.csv"
+description = "Strip method and sample-horizon comparison"
+docs = "Own-sample and common-calendar strip ER, EDG, regression slopes and calendar-aware Bartlett HAC t-statistics for author baseline, rebuilt baseline, rebuilt extended and hybrid extended variants. Shared dividends and inflation isolate strip measurement. Common estimates need not reproduce the original own-sample tables. Exploratory analysis; earlier reconstruction thresholds remain exploratory."
+sources = ["Golez and Koudijs replication package", "WRDS OptionMetrics and CRSP", "Goyal predictor data"]
+providers = ["Mendeley Data", "WRDS", "Amit Goyal"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://sites.google.com/view/agoyal145"]
+
+[dataframes.strip_method_contrasts]
+name = "Strip method comparison: contrasts"
+path = "_output/publication/strip_method_contrasts.csv"
+description = "Strip method and sample-horizon comparison"
+docs = "Descriptive changes in strip ER and EDG from measurement on matched historical dates, extending the sample with one method, measurement on matched extended dates, and the combined change. The telescoping decomposition does not establish causality or significance. Exploratory analysis; earlier reconstruction thresholds remain exploratory."
+sources = ["Golez and Koudijs replication package", "WRDS OptionMetrics and CRSP", "Goyal predictor data"]
+providers = ["Mendeley Data", "WRDS", "Amit Goyal"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://sites.google.com/view/agoyal145"]
+
+[dataframes.strip_method_coverage]
+name = "Strip method comparison: coverage"
+path = "_output/publication/strip_method_coverage.csv"
+description = "Strip method and sample-horizon comparison"
+docs = "Monthly endpoints, missing strip inputs, complete valid outcome windows, common windows and exclusions. Gaps are retained and never filled. Exploratory analysis; earlier reconstruction thresholds remain exploratory."
+sources = ["Golez and Koudijs replication package", "WRDS OptionMetrics and CRSP", "Goyal predictor data"]
+providers = ["Mendeley Data", "WRDS", "Amit Goyal"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://sites.google.com/view/agoyal145"]
+
+[dataframes.strip_method_agreement]
+name = "Strip method comparison: agreement"
+path = "_output/publication/strip_method_agreement.csv"
+description = "Strip method and sample-horizon comparison"
+docs = "Price and monthly simple-return correlation, RMSE and absolute gaps on observed overlap. No thresholds are selected from these results. Exploratory analysis; earlier reconstruction thresholds remain exploratory."
+sources = ["Golez and Koudijs replication package", "WRDS OptionMetrics and CRSP", "Goyal predictor data"]
+providers = ["Mendeley Data", "WRDS", "Amit Goyal"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://sites.google.com/view/agoyal145"]
+
+[dataframes.strip_method_window_audit]
+name = "Strip method comparison: window audit"
+path = "_output/publication/strip_method_window_audit.csv"
+description = "Strip method and sample-horizon comparison"
+docs = "Origin and outcome months, validity flags, exclusion reasons and common-sample membership. No monthly prices, dividends, returns or licensed quotes are published. Exploratory analysis; earlier reconstruction thresholds remain exploratory."
+sources = ["Golez and Koudijs replication package", "WRDS OptionMetrics and CRSP", "Goyal predictor data"]
+providers = ["Mendeley Data", "WRDS", "Amit Goyal"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://sites.google.com/view/agoyal145"]
+
+[dataframes.strip_method_validation]
+name = "Strip method comparison: validation"
+path = "_output/publication/strip_method_validation.csv"
+description = "Strip method and sample-horizon comparison"
+docs = "Identity, nested-calendar, minimum-observation and extension checks for the strip comparison. Numerical identities support construction, not economic significance. Exploratory analysis; earlier reconstruction thresholds remain exploratory."
+sources = ["Golez and Koudijs replication package", "WRDS OptionMetrics and CRSP", "Goyal predictor data"]
+providers = ["Mendeley Data", "WRDS", "Amit Goyal"]
+provider_links = ["https://doi.org/10.17632/fp6fryn7h3.1", "https://wrds-www.wharton.upenn.edu/", "https://sites.google.com/view/agoyal145"]
+
+[charts.strip_method_comparison]
+name = "Strip measurement and sample horizon"
+path = "_output/publication/strip_method_comparison.svg"
+dataframe = "strip_method_estimates"
+docs = "Strip ER and EDG for four variants on paired common outcome calendars. Historical and extended sample endpoints are distinct; contrasts are descriptive and do not establish causal effects."
+
 [dataframes.updated_decomposition]
 name = "Updated decomposition"
 path = "_output/publication/updated_decomposition.csv"

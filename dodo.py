@@ -31,6 +31,10 @@ from p22.sector.forecast_robustness import (
     DIRECTORY as ROBUST,
 )
 from p22.sector.payout_slope import ARTIFACTS as PAYOUT_SLOPE_ARTIFACTS
+from p22.strip_method_comparison import (
+    ARTIFACTS as STRIP_METHOD_ARTIFACTS,
+    DIRECTORY as STRIP_METHOD,
+)
 
 DOIT_CONFIG = {
     "backend": "sqlite3",
@@ -312,6 +316,25 @@ def task_update_strips():
     )
 
 
+def task_strip_method_comparison():
+    """Separate strip measurement changes from the extended sample endpoint."""
+    from p22.strip_method_comparison import build_task
+
+    return local_task(
+        build_task,
+        [
+            "src/p22/strip_method_comparison.py",
+            "src/p22/econometrics.py",
+            "config/strip_method_comparison.json",
+            CLEAN / "strips.parquet",
+            CLEAN / "strips_rebuilt.parquet",
+            CLEAN / "strips_updated.parquet",
+        ],
+        [STRIP_METHOD / name for name in STRIP_METHOD_ARTIFACTS],
+        ["update_strips"],
+    )
+
+
 def task_update():
     """Recompute Tables 4/5 and Figure 1 through END_DATE beside the paper sample."""
     return stage(
@@ -450,6 +473,7 @@ def task_site():
             "docs_src/sector_methodology.md",
             ROOT / "_output/publication/manifest.json",
             "src/p22/review_site.py",
+            *[STRIP_METHOD / name for name in STRIP_METHOD_ARTIFACTS],
             "src/p22/site_release.py",
             "src/p22/navigation.py",
             OUT.parent / "sector/index.html",
@@ -472,6 +496,10 @@ def task_site():
             *[f"docs/sector/forecast_robustness/{name}" for name in ROBUST_ARTIFACTS],
             *[f"docs/sector/forecast/{name}" for name in FORECAST_ARTIFACTS],
             "docs/review/index.html",
+            *[
+                f"docs/review/strip_method_comparison/{name}"
+                for name in STRIP_METHOD_ARTIFACTS
+            ],
             "docs/review/replication/index.html",
             "docs/review/replication/provenance/latest.json",
             "docs/review/replication/provenance/build_history.jsonl",
@@ -940,6 +968,8 @@ def task_final_report():
         RESULTS / "estimates.csv",
         UPDATE / "comparison.csv",
         *[UPDATE / f"tables/table_{n}.csv" for n in TABLES],
+        "src/p22/strip_method_comparison.py",
+        *[STRIP_METHOD / name for name in STRIP_METHOD_ARTIFACTS],
         *[UPDATE / f"strip_rebuild_1996_2022/tables/table_{n}.csv" for n in [1, 2]],
         *[
             UPDATE / f"{kind}/tables/table_{n}.csv"
@@ -970,6 +1000,7 @@ def task_final_report():
         ],
         [
             "replicate",
+            "strip_method_comparison",
             "cross_update",
             "sector",
             "sector_forecast",
