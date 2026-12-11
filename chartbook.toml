@@ -564,3 +564,36 @@ docs = "Sector annual regression pairs -> identical-year reference groups -> mea
 sources = ["WRDS CRSP and Compustat with CCM", "FRED CPIAUCSL", "Kenneth French SIC industries"]
 providers = ["WRDS", "FRED", "Kenneth French"]
 provider_links = ["https://wrds-www.wharton.upenn.edu/", "https://fred.stlouisfed.org/series/CPIAUCSL", "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html"]
+
+[dataframes.sector_er_diagnostics]
+name = "ER numerator and denominator diagnostics"
+path = "_output/publication/sector_er_diagnostics.csv"
+description = "Observed conditional ER uncertainty diagnostics"
+docs = "sector/annual.csv -> sector/er_uncertainty.py. Four portfolios share the exact common outcome years and paired bootstrap indices. All finite unstable estimates remain in intervals."
+sources = ["Public aggregate Sector ER Tracker portfolios, derived from WRDS CRSP/Compustat and FRED"]
+
+[dataframes.sector_er_draws]
+name = "Paired ER bootstrap draw ledger"
+path = "_output/publication/sector_er_draws.csv"
+description = "Every draw, including finite unstable ratios"
+docs = "sector/er_uncertainty.py; each draw stores the refitted return slope, persistence, rho, denominator, ER and diagnostic flags. Synthetic bootstrap resamples of aggregate outcomes."
+sources = ["Public aggregate Sector ER Tracker annual portfolios"]
+
+[dataframes.sector_er_simulation]
+name = "Conditional finite-sample size, power and coverage"
+path = "_output/publication/sector_er_simulation.csv"
+description = "Monte Carlo results, not observed economic effects"
+docs = "sector/er_power.py; declared AR(1) persistence and true ER differences with calibrated joint innovations. Complete calendar paths are masked after simulation; regressions and rho are refitted in every trial and paired bootstrap draw."
+sources = ["Controlled Monte Carlo experiment; public aggregate data calibrate means and joint residual covariance"]
+
+[charts.sector_er_uncertainty]
+name = "ER numerator, denominator and paired uncertainty"
+path = "_output/publication/sector_er_uncertainty.svg"
+dataframe = "sector_er_draws"
+docs = "Exploratory observed-sample bootstrap diagnostics; no clipping or removal of finite unstable draws. Symmetric-log axes retain tail estimates."
+
+[charts.sector_er_power]
+name = "Conditional ER power and coverage experiment"
+path = "_output/publication/sector_er_power.svg"
+dataframe = "sector_er_simulation"
+docs = "Null rejection, alternative detection and interval coverage across the full declared grid. Bars show 1.96 Monte Carlo standard errors. Simulation results are not empirical effects."

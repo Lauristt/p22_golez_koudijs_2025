@@ -14,6 +14,14 @@ from p22.common import CLEAN, OUT, RAW
 from p22.extension import ARTIFACTS, DIRECTORY
 from p22.ingest import GROUP_FILES
 from p22.pull_wrds import targets as wrds_targets
+from p22.sector.accounting_timing import (
+    ARTIFACTS as TIMING_ARTIFACTS,
+    DIRECTORY as TIMING,
+)
+from p22.sector.er_uncertainty import (
+    ARTIFACTS as ER_ARTIFACTS,
+    DIRECTORY as ER_DIRECTORY,
+)
 from p22.sector.forecast import (
     ARTIFACTS as FORECAST_ARTIFACTS,
     DIRECTORY as FORECAST,
@@ -493,6 +501,7 @@ def task_site():
             "docs/index.html",
             "docs/site_release.json",
             "docs/sector/display_comparisons.csv",
+            *[f"docs/sector/er_uncertainty/{name}" for name in ER_ARTIFACTS],
             *[f"docs/sector/forecast_robustness/{name}" for name in ROBUST_ARTIFACTS],
             *[f"docs/sector/forecast/{name}" for name in FORECAST_ARTIFACTS],
             "docs/review/index.html",
@@ -662,6 +671,30 @@ def task_sector_estimate():
     }
 
 
+def task_sector_er_uncertainty():
+    """Diagnose ER ratio uncertainty and run conditional finite-sample experiments."""
+    from p22.sector.data import RESULTS
+    from p22.sector.er_uncertainty import build
+
+    def generate():
+        build()
+
+    return local_task(
+        generate,
+        [
+            "src/p22/sector/er_uncertainty.py",
+            "src/p22/sector/er_power.py",
+            "src/p22/sector/estimate.py",
+            "src/p22/figures.py",
+            "src/p22/submission.py",
+            "config/er_uncertainty.json",
+            RESULTS / "annual.csv",
+        ],
+        [ER_DIRECTORY / name for name in ER_ARTIFACTS],
+        ["sector_construct"],
+    )
+
+
 def task_sector():
     """Render the Sector ER Tracker dashboard from estimates and forecast results."""
     from p22.sector.data import RESULTS, cache_dir
@@ -694,6 +727,11 @@ def task_sector():
             "src/p22/sector/robustness_review.py",
             "src/p22/sector/forecast_dynamics_review.py",
             "src/p22/sector/payout_slope.py",
+            "src/p22/sector/er_uncertainty.py",
+            *[ER_DIRECTORY / name for name in ER_ARTIFACTS],
+            "src/p22/sector/accounting_timing.py",
+            "config/sector_timing.json",
+            *[TIMING / name for name in TIMING_ARTIFACTS if (TIMING / name).exists()],
             *[RESULTS / name for name in PAYOUT_SLOPE_ARTIFACTS],
             *[ROBUST / name for name in ROBUST_ARTIFACTS],
             *[CUMULATIVE / name for name in CUMULATIVE_ARTIFACTS],
@@ -717,6 +755,7 @@ def task_sector():
             "sector_estimate",
             "sector_robustness",
             "sector_payout_slope",
+            "sector_er_uncertainty",
             "sector_forecast_robustness",
             "data_quality",
             "sector_forecast",
@@ -867,6 +906,36 @@ def task_sector_payout_slope():
     )
 
 
+def task_sector_timing():
+    """Rebuild accounting-timing variants in isolation and compare aggregate results."""
+    from p22.sector.accounting_timing import (
+        ARTIFACTS,
+        DIRECTORY,
+        required_inputs,
+        run_task,
+    )
+    from p22.sector.data import cache_dir
+
+    return local_task(
+        run_task,
+        [
+            "config/sector_timing.json",
+            "config/sector.json",
+            "config/sector_forecast.json",
+            "src/p22/sector/accounting_timing.py",
+            "src/p22/sector/features.py",
+            "src/p22/sector/annual_portfolios.py",
+            "src/p22/sector/construct.py",
+            "src/p22/sector/estimate.py",
+            "src/p22/sector/payout_slope.py",
+            "src/p22/sector/forecast.py",
+            *required_inputs(CLEAN / "sector_inputs", cache_dir()),
+        ],
+        [DIRECTORY / name for name in ARTIFACTS],
+        ["sector_clean"],
+    )
+
+
 def task_cross_update():
     """Complete updated cross-sectional Tables 6/7 and Figure 3."""
     from p22.cross_update import build
@@ -949,7 +1018,11 @@ def task_final_report():
 
     dependencies = [
         "src/p22/submission.py",
+        "src/p22/sector/accounting_timing.py",
+        *[TIMING / name for name in TIMING_ARTIFACTS if (TIMING / name).exists()],
         "src/p22/latex.py",
+        "src/p22/sector/er_uncertainty.py",
+        *[ER_DIRECTORY / name for name in ER_ARTIFACTS],
         OUT.parent / "snapshot_verification.json",
         *table_targets(TABLES),
         *VALIDATION,

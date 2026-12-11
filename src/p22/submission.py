@@ -9,7 +9,13 @@ import pandas as pd
 
 from .common import OUT, ROOT, sha256, write_json
 from .data_quality import QUALITY
+from .sector.accounting_timing import DIRECTORY as TIMING, NOTICE as TIMING_NOTICE
 from .sector.data import RESULTS
+from .sector.er_uncertainty import (
+    DIRECTORY as ER_DIRECTORY,
+    empirical_caption as er_caption,
+    power_caption,
+)
 from .sector.forecast import DIRECTORY as FORECAST
 from .sector.forecast_combination import DIRECTORY as COMBINATION
 from .sector.forecast_cumulative import (
@@ -260,6 +266,11 @@ def combination_caption():
 
 # Every retained publication chart and its aggregate input has an explicit registry entry.
 EXTRA_PUBLICATION = {
+    "sector_er_diagnostics.csv": ER_DIRECTORY / "diagnostics.csv",
+    "sector_er_simulation.csv": ER_DIRECTORY / "simulation_metrics.csv",
+    "sector_er_draws.csv": ER_DIRECTORY / "bootstrap_draws.csv",
+    "sector_er_uncertainty.svg": ER_DIRECTORY / "figures/er_uncertainty.svg",
+    "sector_er_power.svg": ER_DIRECTORY / "figures/er_power.svg",
     "sector_display_comparisons.csv": RESULTS / "display_comparisons.csv",
     "var_sensitivity.csv": RESULTS / "var_sensitivity.csv",
     "sector_payout_slope.csv": RESULTS / "payout_slope.csv",
@@ -359,6 +370,8 @@ def validate_report_coverage(manifest):
             ]
         ),
         "sector/comparison.csv",
+        "sector/er_uncertainty/diagnostics.csv",
+        "sector/er_uncertainty/simulation_metrics.csv",
         "sector/estimates.csv",
         "sector/display_comparisons.csv",
         "sector/payout_slope.csv",
@@ -440,6 +453,17 @@ def tables():
             (
                 RESULTS / "payout_slope.csv",
                 payout_slope_caption(),
+            ),
+            (
+                ER_DIRECTORY / "diagnostics.csv",
+                er_caption(
+                    pd.read_csv(ER_DIRECTORY / "diagnostics.csv"),
+                    pd.read_csv(ER_DIRECTORY / "comparisons.csv"),
+                ),
+            ),
+            (
+                ER_DIRECTORY / "simulation_metrics.csv",
+                power_caption(pd.read_csv(ER_DIRECTORY / "simulation_metrics.csv")),
             ),
             (
                 RESULTS / "var_sensitivity.csv",
@@ -530,6 +554,24 @@ def tables():
             "Descriptive industry comparisons. ER-minus-mean uses only All portfolios with identical actual regression years; aggregate checks are excluded from the reference. Blank differences identify incomparable samples. A positive difference is not statistical significance or higher expected returns.",
         )
     )
+    if (TIMING / "manifest.json").exists():
+        items.extend(
+            [
+                (
+                    TIMING / "er_timing_change.csv",
+                    "Accounting timing: change in Low-minus-High ER, reporting availability minus prior calendar year. Identical calendar draws across both modes give paired 95 percent intervals. "
+                    + TIMING_NOTICE,
+                ),
+                (
+                    TIMING / "slope_timing_change.csv",
+                    "Accounting timing: change in payout slope, in ER per 10 percentage points of payout. Groups and calendar years are shared across modes; intervals use paired stationary draws.",
+                ),
+                (
+                    TIMING / "forecast_metrics.csv",
+                    "Accounting timing: pooled forecasts fitted on identical training keys and scored on common evaluation keys. Portfolio return targets still differ across modes. R2 and RMSE describe construction sensitivity, not a real-time forecasting advantage.",
+                ),
+            ]
+        )
     return items
 
 
@@ -641,6 +683,44 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
     manifest = []
     for path, caption in tables():
         f = pd.read_csv(path)
+        if path.parent == TIMING:
+            if path.name == "forecast_metrics.csv":
+                if {"scope_id", "benchmark"}.issubset(f.columns):
+                    f = f[
+                        (f["sample"] == "Common training and evaluation keys")
+                        & (f.scope_id == -99)
+                        & (f.benchmark == "Historical mean")
+                    ]
+                    f = f.reindex(
+                        columns=[
+                            "mode",
+                            "model",
+                            "n_years",
+                            "r2_oos",
+                            "rmse_pp",
+                            "lower",
+                            "upper",
+                        ]
+                    )
+                else:
+                    f = f.reindex(columns=["mode", "sample", "status"])
+                f["mode"] = f["mode"].replace(
+                    {
+                        "prior_calendar_year": "Prior year",
+                        "reporting_availability": "Available",
+                    }
+                )
+            else:
+                key = (
+                    "industry_id"
+                    if path.name == "er_timing_change.csv"
+                    else "specification"
+                )
+                f = f.reindex(
+                    columns=[key, "n_years", "change", "lower", "upper", "status"]
+                )
+                if key == "industry_id":
+                    f[key] = f[key].map({-1: "Market-wide", 0: "Industry-neutral"})
         if path.parent == ROBUST and path.name in {
             "clark_west.csv",
             "restricted.csv",
@@ -739,6 +819,52 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                     "EDG",
                     "denominator",
                 ]
+            ]
+        if path == ER_DIRECTORY / "diagnostics.csv":
+            f = f[
+                [
+                    "comparison",
+                    "portfolio",
+                    "n_pairs",
+                    "denominator",
+                    "lower",
+                    "upper",
+                    "near_zero_fraction",
+                    "terminal_failure_fraction",
+                ]
+            ]
+            f.columns = [
+                "comparison",
+                "side",
+                "pairs",
+                "denom.",
+                "lower",
+                "upper",
+                "near zero",
+                "terminal fail",
+            ]
+        if path == ER_DIRECTORY / "simulation_metrics.csv":
+            f = f[
+                [
+                    "persistence",
+                    "true_difference",
+                    "sample_design",
+                    "rejection_rate",
+                    "rejection_mc_se",
+                    "coverage",
+                    "coverage_mc_se",
+                    "undefined_interval_fraction",
+                ]
+            ]
+            f.columns = [
+                "phi",
+                "true diff.",
+                "sample",
+                "reject",
+                "MCSE",
+                "coverage",
+                "MCSE cover",
+                "undefined",
             ]
         if path == RESULTS / "payout_slope.csv":
             # Short headers keep the table on one landscape page; years are in the caption.
@@ -925,6 +1051,7 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                 *(OUT / "extension").glob("*.png"),
                 *(QUALITY / "figures").glob("*.png"),
                 *(RESULTS / "figures").glob("*.png"),
+                *(ER_DIRECTORY / "figures").glob("*.png"),
                 *(FORECAST / "figures").glob("*.png"),
                 *(CUMULATIVE / "figures").glob("*.png"),
                 STRIP_METHOD / "figures/strip_method_comparison.png",
@@ -946,6 +1073,15 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
             caption = cumulative_caption()
         elif path.stem == "payout_slope":
             caption = payout_slope_caption()
+        elif path.stem == "er_uncertainty":
+            caption = er_caption(
+                pd.read_csv(ER_DIRECTORY / "diagnostics.csv"),
+                pd.read_csv(ER_DIRECTORY / "comparisons.csv"),
+            )
+        elif path.stem == "er_power":
+            caption = power_caption(
+                pd.read_csv(ER_DIRECTORY / "simulation_metrics.csv")
+            )
         elif "sector" in path.parts:
             row = comparison[comparison.industry_id == 0].iloc[0]
             caption = f"Industry-neutral low-minus-high ER is {row.low_minus_high_ER:.3f}, with interval [{row.lower:.3f}, {row.upper:.3f}]. {interval_interpretation(row.lower, row.upper)}"

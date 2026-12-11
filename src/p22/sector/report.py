@@ -14,6 +14,11 @@ from .comparison_view import (
     render as render_comparisons,
 )
 from .data import RESULTS, cache_dir, config
+from .er_uncertainty import (
+    ARTIFACTS as ER_ARTIFACTS,
+    DIRECTORY as ER_DIRECTORY,
+    section as er_uncertainty_section,
+)
 from .forecast import ARTIFACTS as FORECAST_ARTIFACTS, DIRECTORY as FORECAST
 from .forecast_dynamics_review import SITE_FILES as DYNAMICS_FILES, dynamics_section
 from .forecast_review import forecast_section
@@ -95,7 +100,7 @@ def build():
 Independent data checks are linked below. Remaining differences in history and accounting timing mean the stock-level rebuild is not an exact reproduction of the authors' upstream portfolios.</p>
 <p>Monthly stocks through {cfg["stock_end_month"]}; complete annual outcomes through {cfg["annual_end_year"]}.
 Current revised source snapshot: {cfg["retrieval_cutoff"]}. French 12 SIC industries are not GICS sectors.</p>
-<nav><a href="#comparison">Within-industry comparison</a><a href="#payout-slope">Figure 3 across industries</a><a href="#industry">Industry estimates</a>
+<nav><a href="#comparison">Within-industry comparison</a><a href="#payout-slope">Figure 3 across industries</a><a href="#er-uncertainty">ER uncertainty and power</a><a href="#industry">Industry estimates</a>
 <a href="#forecast-evaluation">Forecast evaluation</a><a href="#forecast-robustness">Statistical tests</a><a href="#forecast-dynamics">Timing and combinations</a><a href="#industry-reference">Industry code reference</a><a href="#method">Methods and limitations</a><a href="#downloads">Evidence files</a></nav>
 <p><a href="../report/report.pdf">Read the complete generated report</a> · <a href="../quality/checks.html">Inspect data-validation gates</a></p><h2 id="comparison">Payout comparisons on the same years</h2>
 <p>Low minus high is a difference in decomposition shares, not a return spread.
@@ -103,7 +108,7 @@ Industry-neutral portfolios use the same equal weights across all 12 industries 
 Intervals use paired stationary-block draws across all four portfolios.</p>
 {table(comparison) if len(comparison) else "<p>Insufficient common annual observations; no comparison reported.</p>"}
 <figure><img src="figures/sector_comparison.svg" alt="Paired ER difference intervals"><figcaption>Paired 95% block-bootstrap intervals show whether the low-minus-high ER differences are distinguishable from zero; they are not return spreads.</figcaption></figure>
-{payout_slope_section(table)}<h2 id="industry">Industry estimates</h2>
+{payout_slope_section(table)}{er_uncertainty_section(table)}<h2 id="industry">Industry estimates</h2>
 <p>ER and EDG are model-dependent contributions to variation in log dividend-price ratios.
 They are not forecasts or R-squared values. Values outside [0, 1] are retained.
 Wide intervals and instability flags argue against ranking industries.</p>
@@ -136,6 +141,9 @@ Wide intervals and instability flags argue against ranking industries.</p>
     )
     body += robustness_section(table)
     body += dynamics_section(table)
+    from .accounting_timing import section as timing_section
+
+    body += timing_section(table)
     reference.to_csv(RESULTS / "industry_reference.csv", index=False)
     body += '<h2 id="industry-reference">Industry code reference</h2><p>These are the Fama–French 12 industries, defined using SIC codes. The labels below come from the <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/det_12_ind_port.html">Kenneth French Data Library industry definitions</a>. They are not GICS sectors. Our portfolio formation rules are described below; we use the industry classification, not the French portfolio return series.</p>'
     body += table(reference)
@@ -211,10 +219,27 @@ def site():
     """Copy the dashboard, figures and aggregate result files into docs/sector."""
     destination = ROOT / "docs/sector"
     destination.mkdir(parents=True, exist_ok=True)
+    from .accounting_timing import (
+        ARTIFACTS as timing_artifacts,
+        DIRECTORY as timing_directory,
+    )
+
+    if (timing_directory / "manifest.json").exists():
+        for name in timing_artifacts:
+            target = destination / "accounting_timing" / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(timing_directory / name, target)
+    elif (destination / "accounting_timing").exists():
+        # A pending dashboard must not expose stale optional results from an old build.
+        shutil.rmtree(destination / "accounting_timing")
     shutil.copytree(RESULTS / "figures", destination / "figures", dirs_exist_ok=True)
     shutil.copy2(
         RESULTS / "display_comparisons.csv", destination / "display_comparisons.csv"
     )
+    for name in ER_ARTIFACTS:
+        target = destination / "er_uncertainty" / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ER_DIRECTORY / name, target)
     for name in ROBUST_ARTIFACTS:
         target = destination / "forecast_robustness" / name
         target.parent.mkdir(parents=True, exist_ok=True)
