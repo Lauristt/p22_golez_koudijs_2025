@@ -12,10 +12,11 @@ from urllib.request import urlopen
 
 from .common import ROOT
 from .navigation import verify_navigation
-from .sector.accounting_timing import ARTIFACTS as TIMING_ARTIFACTS
 from .sector.er_uncertainty import ARTIFACTS as ER_ARTIFACTS
+from .sector.accounting_timing import ARTIFACTS as TIMING_ARTIFACTS
 from .sector.forecast_dynamics_review import SITE_FILES as DYNAMICS_FILES
 from .sector.forecast_robustness import ARTIFACTS
+from .strip_method_comparison import ARTIFACTS as STRIP_ARTIFACTS
 
 TIMING_FILES = [f"sector/accounting_timing/{name}" for name in TIMING_ARTIFACTS]
 
@@ -25,6 +26,7 @@ REQUIRED = [
     "sector/index.html",
     "report/report.pdf",
     "review/replication/index.html",
+    *[f"review/strip_method_comparison/{name}" for name in STRIP_ARTIFACTS],
     "quality/checks.html",
     "sector/display_comparisons.csv",
     "sector/annual.csv",

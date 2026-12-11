@@ -123,6 +123,10 @@ def test_report_coverage_rejects_website_only_statistical_tables():
             "economic_value",
         ]
     ]
+    names = [
+        f"replication/strip_method_comparison/{n}.csv"
+        for n in ["estimates", "contrasts", "coverage", "agreement"]
+    ] + names
     manifest = [{"kind": "table", "path": n} for n in names]
     validate_report_coverage(manifest)
     with pytest.raises(ValueError, match="economic_value"):

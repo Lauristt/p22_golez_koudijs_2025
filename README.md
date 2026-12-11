@@ -57,6 +57,10 @@ Raw downloads are cached and resumed; an initial full WRDS build can take time. 
 - Independent data checks, an explanatory validation table and coverage/reconciliation figure, an executed data-tour notebook, and one generated LaTeX document containing displayed results tables and all publication figures.
 - Registered ChartBook dataframes, charts, notebook and report, with source metadata and raw-to-result lineage. Publication staging contains aggregate derived outputs, never individual stock/accounting records or source workbooks.
 
+## Strip measurement sensitivity
+
+`uv run doit strip_method_comparison` compares author, reconstructed and hybrid dividend-strip series over matched historical and extended outcome calendars. It separates the change in strip measurement from the extension of the sample, reports own-sample estimates alongside matched results, and retains gaps and coverage. The generated report and `/review/strip_method_comparison/` review page include ER/EDG contrasts and price/return agreement. This exploratory analysis needs the licensed strip cache; missing inputs stop it explicitly. See [method and direct-input instructions](docs_src/strip_method_comparison.md).
+
 ## Extension
 
 **Agreed extension: Sector ER Tracker.** The team confirmed this scope on November 18, 2026 and reaffirmed that forecasting is supplementary during PR #6 review. The tracker asks whether payout-related valuation decompositions persist within industries, helping an equity researcher distinguish payout associations from industry composition and unstable estimation.

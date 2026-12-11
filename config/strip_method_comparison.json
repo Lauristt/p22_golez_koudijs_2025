@@ -1,0 +1,11 @@
+{
+  "first_month": "1996-01",
+  "paper_last_month": "2022-12",
+  "horizon_months": 12,
+  "hac_monthly_lags": 12,
+  "hac_nonoverlap_lags": 1,
+  "minimum_observations": 25,
+  "reference_rtol": 1e-10,
+  "reference_atol": 1e-12,
+  "status": "exploratory; fixed before running this comparison, after inspecting earlier project results"
+}

@@ -24,6 +24,10 @@ from .sector.forecast_cumulative import (
 )
 from .sector.forecast_robustness import DIRECTORY as ROBUST
 from .sector.payout_slope import caption as payout_slope_caption
+from .strip_method_comparison import (
+    DIRECTORY as STRIP_METHOD,
+    caption as strip_method_caption,
+)
 
 REPORT = OUT.parent / "report"
 PUBLIC = ROOT / "_output/publication"
@@ -276,6 +280,18 @@ EXTRA_PUBLICATION = {
     "annual_coverage.csv": QUALITY / "annual_coverage.csv",
     "validation_summary.csv": OUT / "validation/summary.csv",
     "published_comparison.csv": OUT / "validation/published_comparison.csv",
+    **{
+        f"strip_method_{name}.csv": STRIP_METHOD / f"{name}.csv"
+        for name in [
+            "estimates",
+            "contrasts",
+            "coverage",
+            "agreement",
+            "window_audit",
+            "validation",
+        ]
+    },
+    "strip_method_comparison.svg": STRIP_METHOD / "figures/strip_method_comparison.svg",
     "author_summary.csv": OUT / "figure_data/figure_3_author_summary.csv",
     "forecast_ledger.csv": OUT / "extension/forecasts.csv",
     "forecast_metrics.csv": OUT / "extension/metrics.csv",
@@ -340,6 +356,10 @@ def validate_report_coverage(manifest):
     """Require the dashboard's core result tables in the generated report inventory."""
     required = {
         *(
+            f"replication/strip_method_comparison/{name}.csv"
+            for name in ["estimates", "contrasts", "coverage", "agreement"]
+        ),
+        *(
             f"sector/forecast_robustness/{name}.csv"
             for name in [
                 "summary",
@@ -366,7 +386,25 @@ def validate_report_coverage(manifest):
 
 def tables():
     """Enumerate every displayed results table; observation ledgers remain data files."""
-    items = []
+    items = [
+        (
+            STRIP_METHOD / "estimates.csv",
+            "Strip method and sample comparison. "
+            + strip_method_caption(pd.read_csv(STRIP_METHOD / "estimates.csv")),
+        ),
+        (
+            STRIP_METHOD / "contrasts.csv",
+            "Strip descriptive contrasts on matched outcome calendars. Differences change measurement, extend the sample with a fixed method, or combine both. They are not causal effects or significance tests.",
+        ),
+        (
+            STRIP_METHOD / "coverage.csv",
+            "Strip calendar coverage. All outcome windows require 12 consecutive valid monthly returns and inflation and 13 valid dividend levels. Omitted windows are retained in the downloadable audit.",
+        ),
+        (
+            STRIP_METHOD / "agreement.csv",
+            "Strip measurement agreement on observed common months. Correlation and RMSE are descriptive; earlier construction thresholds remain exploratory.",
+        ),
+    ]
     for folder, title in [
         (OUT, "Paper-sample replication"),
         (OUT / "update", "Updated data"),
@@ -602,6 +640,10 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
         )
     )
     parts.append(
+        "\n\\subsection{Strip measurement and sample horizon}\n"
+        + tex_escape(strip_method_caption(pd.read_csv(STRIP_METHOD / "estimates.csv")))
+    )
+    parts.append(
         "\n\\subsection{Supplementary forecast evaluation}\n"
         + tex_escape(sector_forecast_summary())
         + "\n\n"
@@ -756,7 +798,7 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                 )
                 .reset_index()
             )
-        if path.name == "estimates.csv":
+        if path == RESULTS / "estimates.csv":
             f = f[
                 (f.window == "full")
                 | (
@@ -927,6 +969,53 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                 f[column] = f[column].map(lambda value: f"{value:.3g}")
         if path.name == "validation.csv":
             f = f.drop(columns=["detail"], errors="ignore")
+        if path.parent == STRIP_METHOD:
+            columns = {
+                "estimates.csv": [
+                    "variant",
+                    "sample",
+                    "n_obs",
+                    "ER",
+                    "EDG",
+                    "return_t",
+                    "growth_t",
+                ],
+                "contrasts.csv": [
+                    "contrast",
+                    "statistic",
+                    "left_value",
+                    "right_value",
+                    "difference",
+                    "left_n",
+                    "right_n",
+                ],
+                "coverage.csv": [
+                    "variant",
+                    "first_month",
+                    "last_month",
+                    "potential_windows",
+                    "valid_windows",
+                    "common_windows",
+                    "omitted_windows",
+                ],
+                "agreement.csv": [
+                    "period",
+                    "variable",
+                    "n_months",
+                    "correlation",
+                    "rmse",
+                    "median_absolute_difference",
+                ],
+            }
+            f = f[columns[path.name]].rename(
+                columns={
+                    "median_absolute_difference": "median abs gap",
+                    "potential_windows": "potential",
+                    "valid_windows": "valid",
+                    "common_windows": "common",
+                    "omitted_windows": "omitted",
+                }
+            )
         # Long prose belongs in captions; preserve detailed checks in downloadable files.
         f = f.drop(columns=["meaning", "quality_flags"], errors="ignore")
         for c in f.select_dtypes(include="object"):
@@ -965,6 +1054,7 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
                 *(ER_DIRECTORY / "figures").glob("*.png"),
                 *(FORECAST / "figures").glob("*.png"),
                 *(CUMULATIVE / "figures").glob("*.png"),
+                STRIP_METHOD / "figures/strip_method_comparison.png",
             ]
         )
     )
@@ -973,7 +1063,9 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
     for i, path in enumerate(figure_paths):
         target = figure_dir / f"figure_{i}.png"
         shutil.copy2(path, target)
-        if path.stem == "data_validation":
+        if path.stem == "strip_method_comparison":
+            caption = strip_method_caption(pd.read_csv(STRIP_METHOD / "estimates.csv"))
+        elif path.stem == "data_validation":
             caption = quality["caption"]
         elif path.stem == "forecast_r2":
             caption = sector_forecast_caption()
