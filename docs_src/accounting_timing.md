@@ -12,7 +12,9 @@ ER comparisons share calendar years across both timing modes and all four main p
 
 The December 11, 2026 reference rebuild has 2,501 annual aggregate rows covering 1970–2025. Its `annual.csv` is byte-identical to the published baseline: SHA-256 `b1ddba16c4269dc953931da08126591306ca8171b57ed2d6f05c342092548e44`. Source hashes identify the current extraction and should not be interpreted as the locked historical source vintage.
 
-The verified timing comparison is pending completion of a frozen-source run. The publication gate rejects a run if any source file changes while it executes. No unverified timing estimates are presented here as final results.
+The frozen-source run produced 2,495 annual aggregate rows under reporting availability. On 30 common annual regression pairs spanning 1973–2025, industry-neutral Low-minus-High ER moved from 0.0783 to 0.0915. The paired change was 0.0133, with a 95% bootstrap interval of [−2.5421, 1.0517]. Market-wide Low-minus-High ER moved from 0.0240 to −0.2020, with a paired change interval of [−15.1141, 17.9136]. Both payout-slope change intervals also included zero.
+
+On 675 common pseudo-out-of-sample forecasts for pooled industry payout sleeves over 1996–2025, the payout-interaction model's OOS R² against the historical mean went from −4.83% to −5.60%. Against dividend yield it went from −3.50% to −4.93%. The timing adjustment provides no evidence of a forecast gain against either benchmark in this comparison.
 
 ## Reproduction
 
