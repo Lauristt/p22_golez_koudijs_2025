@@ -12,9 +12,12 @@ from urllib.request import urlopen
 
 from .common import ROOT
 from .navigation import verify_navigation
+from .sector.accounting_timing import ARTIFACTS as TIMING_ARTIFACTS
 from .sector.er_uncertainty import ARTIFACTS as ER_ARTIFACTS
 from .sector.forecast_dynamics_review import SITE_FILES as DYNAMICS_FILES
 from .sector.forecast_robustness import ARTIFACTS
+
+TIMING_FILES = [f"sector/accounting_timing/{name}" for name in TIMING_ARTIFACTS]
 
 REQUIRED = [
     "index.html",
@@ -44,13 +47,18 @@ def verify(read, expected_commit=None):
     manifest = json.loads(read("site_release.json"))
     if expected_commit and manifest["source_commit"] != expected_commit:
         raise ValueError("Published source commit does not match the expected revision")
-    for name in REQUIRED:
+    optional = manifest.get("optional_artifacts", [])
+    if optional and set(optional) != set(TIMING_FILES):
+        raise ValueError(
+            "Optional accounting-timing release must contain its complete artifact set"
+        )
+    for name in [*REQUIRED, *optional]:
         data = read(name)
         if hashlib.sha256(data).hexdigest() != manifest["artifacts"].get(name):
             raise ValueError(f"Missing or mismatched artifact hash: {name}")
         if name.endswith(".csv"):
             rows = csv.reader(io.StringIO(data.decode("utf-8")))
-            if not next(rows, None) or not next(rows, None):
+            if not next(rows, None) or (name in REQUIRED and not next(rows, None)):
                 raise ValueError(f"Empty CSV: {name}")
         if name.endswith(".pdf") and not data.startswith(b"%PDF"):
             raise ValueError(f"Invalid PDF: {name}")
@@ -77,12 +85,18 @@ def build_manifest(site=ROOT / "docs"):
     dirty = subprocess.run(["git", "diff", "--quiet", "HEAD"], cwd=ROOT).returncode
     if dirty not in [0, 1]:
         raise RuntimeError("Cannot inspect source-tree state")
+    optional = (
+        TIMING_FILES
+        if (site / "sector/accounting_timing/manifest.json").exists()
+        else []
+    )
     manifest = {
         "source_commit": revision,
         "tracked_worktree_changes": bool(dirty),
+        "optional_artifacts": optional,
         "artifacts": {
             name: hashlib.sha256((site / name).read_bytes()).hexdigest()
-            for name in REQUIRED
+            for name in [*REQUIRED, *optional]
         },
     }
     (site / "site_release.json").write_text(json.dumps(manifest, indent=2) + "\n")

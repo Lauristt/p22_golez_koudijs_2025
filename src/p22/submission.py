@@ -9,6 +9,7 @@ import pandas as pd
 
 from .common import OUT, ROOT, sha256, write_json
 from .data_quality import QUALITY
+from .sector.accounting_timing import DIRECTORY as TIMING, NOTICE as TIMING_NOTICE
 from .sector.data import RESULTS
 from .sector.er_uncertainty import (
     DIRECTORY as ER_DIRECTORY,
@@ -515,6 +516,24 @@ def tables():
             "Descriptive industry comparisons. ER-minus-mean uses only All portfolios with identical actual regression years; aggregate checks are excluded from the reference. Blank differences identify incomparable samples. A positive difference is not statistical significance or higher expected returns.",
         )
     )
+    if (TIMING / "manifest.json").exists():
+        items.extend(
+            [
+                (
+                    TIMING / "er_timing_change.csv",
+                    "Accounting timing: change in Low-minus-High ER, reporting availability minus prior calendar year. Identical calendar draws across both modes give paired 95 percent intervals. "
+                    + TIMING_NOTICE,
+                ),
+                (
+                    TIMING / "slope_timing_change.csv",
+                    "Accounting timing: change in payout slope, in ER per 10 percentage points of payout. Groups and calendar years are shared across modes; intervals use paired stationary draws.",
+                ),
+                (
+                    TIMING / "forecast_metrics.csv",
+                    "Accounting timing: pooled forecasts fitted on identical training keys and scored on common evaluation keys. Portfolio return targets still differ across modes. R2 and RMSE describe construction sensitivity, not a real-time forecasting advantage.",
+                ),
+            ]
+        )
     return items
 
 
@@ -622,6 +641,44 @@ The project reproduces Golez and Koudijs (2025). The consultation-agreed extensi
     manifest = []
     for path, caption in tables():
         f = pd.read_csv(path)
+        if path.parent == TIMING:
+            if path.name == "forecast_metrics.csv":
+                if {"scope_id", "benchmark"}.issubset(f.columns):
+                    f = f[
+                        (f["sample"] == "Common training and evaluation keys")
+                        & (f.scope_id == -99)
+                        & (f.benchmark == "Historical mean")
+                    ]
+                    f = f.reindex(
+                        columns=[
+                            "mode",
+                            "model",
+                            "n_years",
+                            "r2_oos",
+                            "rmse_pp",
+                            "lower",
+                            "upper",
+                        ]
+                    )
+                else:
+                    f = f.reindex(columns=["mode", "sample", "status"])
+                f["mode"] = f["mode"].replace(
+                    {
+                        "prior_calendar_year": "Prior year",
+                        "reporting_availability": "Available",
+                    }
+                )
+            else:
+                key = (
+                    "industry_id"
+                    if path.name == "er_timing_change.csv"
+                    else "specification"
+                )
+                f = f.reindex(
+                    columns=[key, "n_years", "change", "lower", "upper", "status"]
+                )
+                if key == "industry_id":
+                    f[key] = f[key].map({-1: "Market-wide", 0: "Industry-neutral"})
         if path.parent == ROBUST and path.name in {
             "clark_west.csv",
             "restricted.csv",

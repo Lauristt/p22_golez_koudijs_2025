@@ -1,6 +1,7 @@
 """Prepare payout signals, historical eligibility and issuer assignments from tidy data."""
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -31,9 +32,15 @@ def accounting_features(frame, cfg):
     # A missing input anywhere in a ten-year window prevents a score.
     f["payout"] = (f.dvc_sum / f.ni_sum).where(f.eligible_payout)
     conservative = f.datadate + pd.DateOffset(months=cfg["accounting_lag_months"])
-    f["available_date"] = pd.concat([conservative, f.pdate, f.fdate], axis=1).max(
-        axis=1
+    release = pd.concat([conservative, f.pdate, f.fdate], axis=1).max(axis=1)
+    # A trailing-window signal cannot precede any constituent's release. This
+    # matters when older periods are published after the terminal fiscal period.
+    f["_release_ns"] = release.astype("int64")
+    available_ns = f.groupby("gvkey", sort=False)._release_ns.transform(
+        lambda x: x.rolling(h, min_periods=1).max()
     )
+    f["available_date"] = pd.to_datetime(available_ns)
+    f = f.drop(columns="_release_ns")
     return f, duplicate_count
 
 
@@ -83,6 +90,11 @@ def attach_accounting(stocks, accounts, links, timing="reporting_availability"):
     available = available.sort_values(["datadate"]).drop_duplicates(
         ["gvkey", "available_date"], keep="last"
     )
+    # A delayed older fiscal period must not replace a newer period already
+    # available. Keep only releases advancing the issuer's fiscal-period frontier.
+    available = available.sort_values(["gvkey", "available_date", "datadate"])
+    frontier = available.groupby("gvkey").datadate.cummax()
+    available = available[available.datadate == frontier]
     linked = s[s.gvkey.notna()].sort_values("formation_date")
     if len(linked):
         linked = pd.merge_asof(
@@ -130,13 +142,24 @@ def cash_yields(events):
     return grouped.reset_index(), d
 
 
-def build():
+def build(
+    *, cfg=None, inputs=None, stock_output=None, results=None, industry_path=None
+):
     """Build research features, timing choices, universe flags and diagnostics."""
-    cfg = config()
+    cfg = config() if cfg is None else dict(cfg)
     base = cache_dir()
-    CLEAN.mkdir(parents=True, exist_ok=True)
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    inputs = CLEAN / "sector_inputs"
+    inputs = Path(inputs) if inputs is not None else CLEAN / "sector_inputs"
+    stock_output = (
+        Path(stock_output)
+        if stock_output is not None
+        else CLEAN / "sector_stock_months.parquet"
+    )
+    results = Path(results) if results is not None else RESULTS
+    industry_path = (
+        Path(industry_path) if industry_path is not None else base / "industry.txt"
+    )
+    stock_output.parent.mkdir(parents=True, exist_ok=True)
+    results.mkdir(parents=True, exist_ok=True)
     stocks = pd.read_parquet(inputs / "stocks.parquet")
     events = pd.read_parquet(inputs / "cash_events.parquet")
     metadata = json.loads((inputs / "metadata.json").read_text())
@@ -153,7 +176,7 @@ def build():
         & (s.mthprevcap > 0)
     )
     s["lagged_sic"] = lagged
-    lookup, labels = industry_map((base / "industry.txt").read_text())
+    lookup, labels = industry_map(industry_path.read_text())
     s = s[usable].copy()
     s["industry_id"] = lookup[s.lagged_sic.astype(int)]
     accounts, duplicates = accounting_features(
@@ -226,7 +249,7 @@ def build():
     )
     s["industry_id"] = s.issuer_industry.fillna(s.industry_id).astype(int)
     s["industry_name"] = s.industry_id.map(labels)
-    s.to_parquet(CLEAN / "sector_stock_months.parquet", index=False)
+    s.to_parquet(stock_output, index=False)
     # Counts are measured, not asserted to match an invented expected attrition rate.
     counts = (
         stocks.groupby(stocks.date.dt.year).size().rename("raw_stock_months").to_frame()
@@ -235,7 +258,7 @@ def build():
     counts["linked_accounting"] = s[s.payout.notna()].groupby("year").size()
     counts["ten_year_payers"] = s[s.paper_eligible].groupby("year").size()
     counts.fillna(0).astype(int).rename_axis("year").to_csv(
-        RESULTS / "filter_counts.csv"
+        results / "filter_counts.csv"
     )
     relevant = events.merge(s[["permno", "date"]], on=["permno", "date"], how="inner")
     unmatched = float((~relevant.valid_cash_event).mean())
@@ -255,7 +278,7 @@ def build():
         "distribution_definition": "Split-adjusted USD cash dividends on ex-dates; cash withdrawn monthly.",
         "calendar_payer_history_start": int(stocks.date.dt.year.min()),
     }
-    write_json(RESULTS / "cleaning.json", diagnostics)
+    write_json(results / "cleaning.json", diagnostics)
     thresholds = json.loads((ROOT / "config/data_validation.json").read_text())
     if unmatched > thresholds["unmatched_cash_event_fraction_maximum"]:
         raise ValueError(
